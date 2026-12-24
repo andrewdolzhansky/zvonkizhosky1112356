@@ -25,30 +25,31 @@
     font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   main {
-    max-width: 1100px; margin: 0 auto; display: grid; gap: 14px;
+    max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
     padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   }
-  h1 { margin: 0; font-size: 1.25rem; }
+  h1, h2 { margin: 0; font-size: 1.25rem; }
+  h2 { font-size: 1rem; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .head { align-items: center; }
   .head img { border-radius: 9px; }
   .row.head > button { flex: 0 0 auto; margin-left: auto; }
-  .panel {
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: 14px; padding: 14px; display: grid; gap: 10px;
-  }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  input[type="text"] {
+  input {
     flex: 1 1 200px; min-width: 0; padding: 10px 12px; font: inherit;
-    text-transform: uppercase; letter-spacing: .08em;
     background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
   }
-  input::placeholder { text-transform: none; letter-spacing: normal; }
+  #roomInput { text-transform: uppercase; letter-spacing: .08em; }
+  #roomInput::placeholder { text-transform: none; letter-spacing: normal; }
   button {
     min-height: 44px; padding: 10px 16px; font: inherit; cursor: pointer;
     background: #252c36; color: var(--text); border: 1px solid var(--line); border-radius: 10px;
   }
   button:hover:not(:disabled) { filter: brightness(1.2); }
-  button:disabled { opacity: .4; cursor: default; }
+  button:disabled, input:disabled { opacity: .4; cursor: default; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.off { background: var(--bad); border-color: var(--bad); color: #fff; }
   button.active { border-color: var(--accent); background: #1e335c; }
@@ -67,7 +68,7 @@
   #status[data-type="error"] { border-color: var(--bad); }
   #status[data-type="error"]::before { background: var(--bad); }
 
-  .videos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+  #videos { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
   .tile {
     position: relative; margin: 0; aspect-ratio: 4 / 3; overflow: hidden;
     background: #000; border: 1px solid var(--line); border-radius: 14px;
@@ -76,17 +77,26 @@
   #localVideo { transform: scaleX(-1); }
   .placeholder {
     position: absolute; inset: 0; display: grid; place-items: center;
-    padding: 16px; text-align: center; color: var(--muted); background: #0a0c0f;
+    padding: 12px; text-align: center; color: var(--muted); background: #0a0c0f;
   }
   figcaption {
-    position: absolute; left: 8px; bottom: 8px; padding: 2px 10px;
+    position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 8px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     border-radius: 8px; background: rgba(0, 0, 0, .65); font-size: .85rem;
   }
-  #unmuteBtn { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap; }
+
+  #messages { height: 240px; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+  #messages p { margin: 0 0 6px; }
+  #messages b { color: var(--accent); }
+  #messages .mine b { color: var(--ok); }
+  #messages .system { color: var(--muted); font-size: .85rem; }
+  #chatForm { flex-wrap: nowrap; }
+  #chatInput { flex-basis: 0; }
 
   @media (max-width: 600px) {
     main { padding-left: 10px; padding-right: 10px; }
-    .row > button { flex: 1 1 calc(50% - 8px); }
+    .controls > button { flex: 1 1 calc(50% - 8px); }
+    #videos.many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 </head>
@@ -101,40 +111,48 @@
 
   <section class="panel">
     <div class="row">
+      <input type="text" id="nameInput" maxlength="24" autocomplete="nickname" placeholder="Ваше имя" aria-label="Ваше имя">
+    </div>
+    <div class="row controls">
       <input type="text" id="roomInput" maxlength="300" autocomplete="off" autocapitalize="characters"
              spellcheck="false" placeholder="Код или ссылка (пусто — создадим)" aria-label="Код комнаты">
       <button id="createBtn" class="primary">Создать комнату</button>
       <button id="joinBtn">Войти</button>
     </div>
-    <div class="row">
+    <div class="row controls">
       <button id="audioOnlyBtn" aria-pressed="false">Режим только аудио</button>
       <button id="copyBtn" disabled>Скопировать ссылку-приглашение</button>
     </div>
-    <p class="hint">Режим «только аудио» выбирается до звонка: камера не запрашивается.
-      Если его включил вошедший, звонок идёт без видео в обе стороны.</p>
+    <p class="hint">До 6 участников. Режим «только аудио» выбирается до звонка: ваша камера не запрашивается.</p>
   </section>
 
   <div id="status" role="status" aria-live="polite">Создайте комнату или введите код и нажмите «Войти».</div>
 
-  <section class="videos">
+  <section id="videos">
     <figure class="tile">
       <video id="localVideo" autoplay muted playsinline></video>
       <div class="placeholder" id="localPlaceholder">Камера выключена</div>
       <figcaption>Вы</figcaption>
     </figure>
-    <figure class="tile">
-      <video id="remoteVideo" autoplay playsinline autopictureinpicture></video>
-      <div class="placeholder" id="remotePlaceholder">Ждём собеседника</div>
-      <button id="unmuteBtn" class="primary" hidden>Включить звук</button>
-      <figcaption id="remoteCaption">Собеседник</figcaption>
-    </figure>
   </section>
 
-  <section class="row">
+  <button id="unmuteBtn" class="primary" hidden>Включить звук</button>
+
+  <section class="row controls">
     <button id="micBtn" disabled>Микрофон: вкл</button>
     <button id="camBtn" disabled>Камера: вкл</button>
     <button id="pipBtn" hidden>Окно поверх других</button>
     <button id="resetBtn">Сбросить</button>
+  </section>
+
+  <section class="panel">
+    <h2>Чат</h2>
+    <div id="messages" role="log" aria-live="polite"></div>
+    <form class="row" id="chatForm">
+      <input type="text" id="chatInput" maxlength="1000" autocomplete="off" enterkeyhint="send"
+             placeholder="Сообщение" aria-label="Сообщение" disabled>
+      <button id="sendBtn" class="primary" disabled>Отправить</button>
+    </form>
   </section>
 </main>
 
@@ -145,7 +163,7 @@
 /* ================= Настройки ================= */
 
 // Префикс отделяет комнаты этого приложения от чужих ID на общем сервере PeerJS.
-const ID_PREFIX = 'p2pcall-v1-';
+const ID_PREFIX = 'p2pcall-v2-';
 
 // Сигналинг идёт через бесплатный облачный сервер PeerJS (используется по умолчанию).
 const PEER_OPTIONS = {
@@ -165,18 +183,21 @@ const PEER_OPTIONS = {
   }
 };
 
-const CONNECT_TIMEOUT_MS = 25000;   // сколько ждать установки звонка
-const RECOVERY_TIMEOUT_MS = 30000;  // сколько ждать восстановления после обрыва
+// Каждый шлёт своё видео каждому напрямую (mesh), поэтому участников немного.
+const MAX_PEOPLE = 6;
+const VIDEO_BITRATE = 500_000;      // бит/с на одного собеседника
+const CONNECT_TIMEOUT_MS = 25000;
+const RECOVERY_TIMEOUT_MS = 30000;
 
 /* ================= Элементы и состояние ================= */
 
 const $ = (id) => document.getElementById(id);
 const ui = {
-  room: $('roomInput'), create: $('createBtn'), join: $('joinBtn'), copy: $('copyBtn'),
-  audioOnly: $('audioOnlyBtn'), mic: $('micBtn'), cam: $('camBtn'), reset: $('resetBtn'),
-  status: $('status'), localVideo: $('localVideo'), remoteVideo: $('remoteVideo'),
-  localPlaceholder: $('localPlaceholder'), remotePlaceholder: $('remotePlaceholder'),
-  remoteCaption: $('remoteCaption'), unmute: $('unmuteBtn')
+  name: $('nameInput'), room: $('roomInput'), create: $('createBtn'), join: $('joinBtn'), copy: $('copyBtn'),
+  audioOnly: $('audioOnlyBtn'), mic: $('micBtn'), cam: $('camBtn'), reset: $('resetBtn'), pip: $('pipBtn'),
+  status: $('status'), videos: $('videos'), localVideo: $('localVideo'),
+  localPlaceholder: $('localPlaceholder'), unmute: $('unmuteBtn'),
+  messages: $('messages'), chatForm: $('chatForm'), chatInput: $('chatInput'), send: $('sendBtn')
 };
 
 let audioOnly = false;
@@ -190,14 +211,20 @@ function setStatus(text, type = 'idle') {
 }
 
 const track = (kind) => session?.stream?.getTracks().find((t) => t.kind === kind);
+const links = () => [...(session?.links.values() ?? [])];
+const myName = () => ui.name.value.trim() || 'Гость';
+const cleanName = (value) => String(value ?? '').trim().slice(0, 24) || 'Гость';
 
 function updateControls() {
   const busy = Boolean(session);
   const mic = track('audio');
   const cam = track('video');
+  const canChat = links().some((l) => l.conn.open);
 
-  ui.create.disabled = ui.join.disabled = ui.audioOnly.disabled = ui.room.disabled = busy;
+  ui.create.disabled = ui.join.disabled = ui.audioOnly.disabled = busy;
+  ui.room.disabled = ui.name.disabled = busy;
   ui.copy.disabled = !normalizeCode(ui.room.value);
+  ui.chatInput.disabled = ui.send.disabled = !canChat;
 
   ui.mic.disabled = !mic;
   ui.cam.disabled = !cam;
@@ -211,14 +238,95 @@ function updateControls() {
   ui.localPlaceholder.hidden = Boolean(cam?.enabled);
 }
 
-function updateRemoteView() {
-  const stream = ui.remoteVideo.srcObject;
-  const remote = session?.remoteState;
-  const hasVideo = Boolean(stream?.getVideoTracks().length) && remote?.cam !== false;
+/** Общий статус по всем участникам. */
+function refreshStatus(s) {
+  if (session !== s) return;
+  const all = links();
+  const connected = all.filter((l) => l.connected).length;
+  const note = s.noCamera ? ' Камера недоступна.' : '';
 
-  ui.remotePlaceholder.hidden = hasVideo;
-  ui.remotePlaceholder.textContent = stream ? 'Собеседник без видео' : 'Ждём собеседника';
-  ui.remoteCaption.textContent = remote?.mic === false ? 'Собеседник (микрофон выкл)' : 'Собеседник';
+  if (connected) {
+    const pending = all.length - connected;
+    setStatus(`Соединено. Участников: ${connected + 1}${pending ? `, подключаются: ${pending}` : ''}.${note}`, 'ok');
+  } else if (all.length) {
+    setStatus('Подключаемся к участникам…', 'wait');
+  } else if (s.isHost && s.peer?.open) {
+    setStatus(`Комната ${s.code} создана. Отправьте приглашение и ждите участников.${note}`, 'wait');
+  }
+}
+
+/* ================= Окна участников ================= */
+
+function createTile(link) {
+  const figure = document.createElement('figure');
+  figure.className = 'tile';
+  const video = document.createElement('video');
+  video.autoplay = true;
+  video.playsInline = true;
+  const placeholder = document.createElement('div');
+  placeholder.className = 'placeholder';
+  placeholder.textContent = 'Подключается…';
+  const caption = document.createElement('figcaption');
+  figure.append(video, placeholder, caption);
+  ui.videos.append(figure);
+
+  video.addEventListener('loadedmetadata', updatePipButton);
+  video.addEventListener('resize', updatePipButton);
+  Object.assign(link, { figure, video, placeholder, caption });
+  updateTile(link);
+}
+
+function updateTile(link) {
+  const stream = link.video.srcObject;
+  const hasVideo = Boolean(stream?.getVideoTracks().length) && link.state?.cam !== false;
+  link.placeholder.hidden = hasVideo;
+  if (stream) link.placeholder.textContent = 'Без видео';
+  link.caption.textContent = link.name + (link.state?.mic === false ? ' (микрофон выкл)' : '');
+  ui.videos.classList.toggle('many', ui.videos.children.length > 2);
+}
+
+function playRemote() {
+  ui.unmute.hidden = true;
+  links().forEach((l) => {
+    if (!l.video.srcObject) return;
+    l.video.play().catch((error) => {
+      // Браузер запретил автовоспроизведение со звуком (часто на iOS).
+      if (error.name === 'NotAllowedError') ui.unmute.hidden = false;
+    });
+  });
+}
+
+/* ================= Чат ================= */
+
+function addMessage(author, text, kind = '') {
+  const box = ui.messages;
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const line = document.createElement('p');
+  line.className = kind;
+  if (author) {
+    const name = document.createElement('b');
+    name.textContent = `${author}: `;
+    line.append(name);
+  }
+  line.append(text); // только текст, без HTML
+  box.append(line);
+  while (box.children.length > 500) box.firstChild.remove();
+  if (atBottom || kind === 'mine') box.scrollTop = box.scrollHeight;
+}
+
+const systemMessage = (text) => addMessage('', text, 'system');
+
+function broadcast(message) {
+  links().forEach((l) => { if (l.conn.open) l.conn.send(message); });
+}
+
+function sendChat(event) {
+  event.preventDefault();
+  const text = ui.chatInput.value.trim();
+  if (!text || !links().some((l) => l.conn.open)) return;
+  broadcast({ type: 'chat', text });
+  addMessage(myName(), text, 'mine');
+  ui.chatInput.value = '';
 }
 
 /* ================= Коды комнат и ссылки ================= */
@@ -273,7 +381,7 @@ function mediaErrorText(error) {
 
 async function getMedia(wantVideo) {
   const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-  const video = { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } };
+  const video = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { max: 24 } };
   try {
     return await navigator.mediaDevices.getUserMedia({ audio, video: wantVideo ? video : false });
   } catch (error) {
@@ -288,10 +396,16 @@ function toggleTrack(kind) {
   if (!t) return;
   t.enabled = !t.enabled;
   updateControls();
-  sendState();
+  broadcast(stateMessage());
 }
 
-/* ================= Сессия ================= */
+const stateMessage = () => ({
+  type: 'state',
+  mic: Boolean(track('audio')?.enabled),
+  cam: Boolean(track('video')?.enabled)
+});
+
+/* ================= Комната ================= */
 
 async function start(isHost) {
   if (session) return;
@@ -308,14 +422,14 @@ async function start(isHost) {
   if (typed && !code) {
     return setStatus('Код: от 4 до 32 символов, только латиница, цифры и дефис.', 'error');
   }
-  if (!code && !isHost) {
-    return setStatus('Введите код комнаты.', 'error');
-  }
+  if (!code && !isHost) return setStatus('Введите код комнаты.', 'error');
   const generated = !code;
   if (generated) code = generateCode();
   ui.room.value = code;
+  try { localStorage.setItem('oxk-name', ui.name.value.trim()); } catch { /* хранилище недоступно */ }
 
-  const s = session = { isHost, code, generated, stream: null, peer: null, conn: null, call: null };
+  const s = session = { isHost, code, generated, stream: null, peer: null, links: new Map() };
+  ui.messages.replaceChildren();
   updateControls();
   setStatus('Запрашиваем доступ к устройствам…', 'wait');
 
@@ -339,6 +453,7 @@ async function start(isHost) {
 
 function createPeer(s) {
   setStatus('Подключаемся к серверу сигналинга…', 'wait');
+  // ID комнаты получает только создатель; у остальных случайные, неугадываемые ID.
   const peer = s.peer = s.isHost
     ? new Peer(ID_PREFIX + s.code, PEER_OPTIONS)
     : new Peer(PEER_OPTIONS);
@@ -346,40 +461,34 @@ function createPeer(s) {
 
   peer.on('open', () => {
     if (!current()) return;
-    if (s.isHost) {
-      showWaiting(s);
-    } else if (!s.conn) {
-      setStatus('Ищем комнату…', 'wait');
-      startTimeout(s);
-      setupConnection(s, peer.connect(ID_PREFIX + s.code, { reliable: true }));
-    }
+    if (s.isHost) return refreshStatus(s);
+    if (s.links.size) return;
+    setStatus('Ищем комнату…', 'wait');
+    addLink(s, peer.connect(ID_PREFIX + s.code, { reliable: true, metadata: { name: myName() } }), true);
   });
 
-  // Хозяин комнаты принимает входящее соединение.
   peer.on('connection', (conn) => {
-    if (!current() || !s.isHost) return conn.close();
-    if (s.conn && s.conn.peer !== conn.peer) {
+    if (!current()) return conn.close();
+    if (s.links.size >= MAX_PEOPLE - 1) {
       conn.on('open', () => {
-        conn.send({ type: 'busy' });
+        conn.send({ type: 'full' });
         setTimeout(() => conn.close(), 500);
       });
       return;
     }
-    setStatus('Собеседник подключается…', 'wait');
-    startTimeout(s);
-    setupConnection(s, conn);
+    addLink(s, conn, false);
   });
 
   peer.on('call', (call) => {
-    if (!current() || !s.isHost || call.peer !== s.conn?.peer || s.call) return call.close();
+    const link = current() && s.links.get(call.peer);
+    if (!link || link.call) return call.close();
     call.answer(s.stream);
-    setupCall(s, call);
+    setupCall(s, link, call);
   });
 
   // Потерян только сигналинг: уже идущий звонок при этом продолжает работать.
   peer.on('disconnected', () => {
     if (!current() || peer.destroyed) return;
-    if (!s.connected) setStatus('Потеряна связь с сервером, переподключаемся…', 'wait');
     setTimeout(() => {
       if (current() && !peer.destroyed && peer.disconnected) peer.reconnect();
     }, 2000);
@@ -387,6 +496,7 @@ function createPeer(s) {
 
   peer.on('error', (error) => {
     if (!current()) return;
+    const inCall = links().some((l) => l.connected);
     switch (error.type) {
       case 'unavailable-id':
         if (s.generated) {
@@ -394,166 +504,207 @@ function createPeer(s) {
           s.code = generateCode();
           ui.room.value = s.code;
           createPeer(s);
-        } else {
+        } else if (!inCall) {
           fail('Этот код комнаты уже занят. Укажите другой или очистите поле.');
         }
         break;
       case 'peer-unavailable':
-        fail('Комната не найдена. Проверьте код и убедитесь, что создатель не закрыл страницу.');
+        // Если уже кто-то есть, значит вышел один из участников — это не ошибка.
+        if (!inCall) fail('Комната не найдена. Проверьте код и убедитесь, что создатель не закрыл приложение.');
         break;
       case 'browser-incompatible':
         fail('Этот браузер не поддерживает нужные функции WebRTC.');
         break;
-      case 'network':
-      case 'server-error':
-      case 'socket-error':
-      case 'socket-closed':
-        // Идущий звонок не зависит от сервера сигналинга.
-        if (!s.connected) fail('Нет связи с сервером сигналинга. Проверьте интернет и попробуйте снова.');
-        break;
       default:
-        if (!s.connected) fail(`Ошибка соединения: ${error.message || error.type}`);
+        if (!inCall) fail(`Нет связи с сервером или участником: ${error.message || error.type}`);
     }
   });
 }
 
-function showWaiting(s, prefix = '') {
-  if (s.connected || s.conn) return;
-  const note = s.noCamera ? ' Камера недоступна — только звук.' : '';
-  setStatus(`${prefix}Комната ${s.code} создана. Отправьте приглашение и ждите собеседника.${note}`, 'wait');
-}
+/* ================= Участники ================= */
 
-/** Служебный канал: состояние микрофона/камеры, «занято», «вышел». */
-function setupConnection(s, conn) {
-  s.conn = conn;
-  const current = () => session === s && s.conn === conn;
+/**
+ * Пара участников: канал данных (чат, состояние) + медиазвонок.
+ * Инициатор всегда тот, кто пришёл позже (outgoing = true).
+ */
+function addLink(s, conn, outgoing) {
+  const id = conn.peer;
+  s.links.get(id)?.conn.close();
+  if (s.links.has(id)) removeLink(s, s.links.get(id));
+
+  const link = {
+    id, conn, outgoing, call: null, connected: false, state: null,
+    name: cleanName(conn.metadata?.name),
+    isRoomHost: !s.isHost && id === ID_PREFIX + s.code
+  };
+  s.links.set(id, link);
+  createTile(link);
+  link.connectTimer = setTimeout(() => {
+    if (!link.connected) dropPeer(s, link, 'не удалось соединиться (возможно, нужен TURN-сервер)');
+  }, CONNECT_TIMEOUT_MS);
+
+  const current = () => session === s && s.links.get(id) === link;
 
   conn.on('open', () => {
     if (!current()) return;
-    sendState();
-    if (s.isHost) return;
-    const options = s.stream.getVideoTracks().length || audioOnly
-      ? undefined
-      : { constraints: { offerToReceiveVideo: true } }; // нет камеры, но видео собеседника принимаем
-    setupCall(s, s.peer.call(conn.peer, s.stream, options));
+    // Создатель сообщает новичку, с кем ещё нужно соединиться (только с пришедшими раньше).
+    if (s.isHost) {
+      const all = links();
+      const members = all.slice(0, all.indexOf(link)).map((l) => ({ id: l.id, name: l.name }));
+      conn.send({ type: 'welcome', name: myName(), members });
+    }
+    conn.send(stateMessage());
+    if (link.outgoing) placeCall(s, link);
+    updateControls();
+    refreshStatus(s);
   });
 
   conn.on('data', (msg) => {
-    if (!current()) return;
-    if (msg?.type === 'busy') fail('В комнате уже двое. Попросите создать новую.');
-    else if (msg?.type === 'bye') endCall(s, 'Собеседник завершил звонок.');
-    else if (msg?.type === 'state') {
-      s.remoteState = msg;
-      updateRemoteView();
+    if (!current() || !msg) return;
+    switch (msg.type) {
+      case 'welcome':
+        if (!link.isRoomHost) return;
+        link.name = cleanName(msg.name);
+        updateTile(link);
+        for (const m of msg.members) {
+          const next = s.peer.connect(m.id, { reliable: true, metadata: { name: myName() } });
+          addLink(s, next, true);
+          s.links.get(m.id).name = cleanName(m.name);
+          updateTile(s.links.get(m.id));
+        }
+        break;
+      case 'full':
+        if (link.isRoomHost) fail(`Комната заполнена: максимум ${MAX_PEOPLE} участников.`);
+        else dropPeer(s, link, 'нет свободного места');
+        break;
+      case 'chat':
+        if (typeof msg.text === 'string') addMessage(link.name, msg.text.slice(0, 1000));
+        break;
+      case 'state':
+        link.state = msg;
+        updateTile(link);
+        break;
+      case 'bye':
+        dropPeer(s, link, 'выходит из комнаты');
     }
   });
 
-  conn.on('close', () => { if (current()) endCall(s, 'Собеседник отключился.'); });
-  conn.on('error', () => { if (current()) endCall(s, 'Ошибка канала связи.'); });
+  conn.on('close', () => { if (current()) dropPeer(s, link, 'отключается'); });
+  conn.on('error', () => { if (current()) dropPeer(s, link, 'ошибка канала связи'); });
+  refreshStatus(s);
 }
 
-function sendState() {
-  if (!session?.conn?.open) return;
-  session.conn.send({
-    type: 'state',
-    mic: Boolean(track('audio')?.enabled),
-    cam: Boolean(track('video')?.enabled)
-  });
+function placeCall(s, link) {
+  // Без своей камеры всё равно просим видео остальных.
+  const options = s.stream.getVideoTracks().length
+    ? undefined
+    : { constraints: { offerToReceiveVideo: true } };
+  const call = s.peer.call(link.id, s.stream, options);
+  if (!call) return dropPeer(s, link, 'не удалось начать звонок');
+  setupCall(s, link, call);
 }
 
-function setupCall(s, call) {
-  if (!call) return endCall(s, 'Не удалось начать звонок.');
-  s.call = call;
-  const current = () => session === s && s.call === call;
+function setupCall(s, link, call) {
+  link.call = call;
+  const current = () => session === s && s.links.get(link.id) === link && link.call === call;
 
   // Событие приходит отдельно для аудио и видео — повторный вызов безопасен.
   call.on('stream', (remoteStream) => {
     if (!current()) return;
-    if (ui.remoteVideo.srcObject !== remoteStream) ui.remoteVideo.srcObject = remoteStream;
-    updateRemoteView();
+    if (link.video.srcObject !== remoteStream) link.video.srcObject = remoteStream;
+    updateTile(link);
     playRemote();
   });
-  call.on('close', () => { if (current()) endCall(s, 'Звонок завершён.'); });
-  call.on('error', () => { if (current()) endCall(s, 'Ошибка звонка.'); });
+  call.on('close', () => { if (current()) dropPeer(s, link, 'завершает звонок'); });
+  call.on('error', () => { if (current()) dropPeer(s, link, 'ошибка звонка'); });
 
   const pc = call.peerConnection;
-  pc?.addEventListener('connectionstatechange', () => {
+  const onState = () => {
     if (!current()) return;
     if (pc.connectionState === 'connected') {
-      clearTimeout(s.connectTimer);
-      clearTimeout(s.recoveryTimer);
-      s.connected = true;
+      clearTimeout(link.connectTimer);
+      clearTimeout(link.recoveryTimer);
+      if (!link.connected) systemMessage(`${link.name}: на связи`);
+      link.connected = true;
+      limitBitrate(pc);
       keepAwake();
-      setStatus(s.noCamera ? 'Соединено. Камера недоступна — вас только слышно.' : 'Соединено', 'ok');
+      refreshStatus(s);
     } else if (pc.connectionState === 'disconnected') {
-      setStatus('Связь прервалась, пробуем восстановить…', 'wait');
-      clearTimeout(s.recoveryTimer);
+      setStatus(`${link.name}: связь прервалась, восстанавливаем…`, 'wait');
+      clearTimeout(link.recoveryTimer);
       const giveUp = () => {
         if (!current()) return;
-        if (document.hidden) s.recoveryTimer = setTimeout(giveUp, RECOVERY_TIMEOUT_MS);
-        else endCall(s, 'Соединение потеряно.');
+        if (document.hidden) link.recoveryTimer = setTimeout(giveUp, RECOVERY_TIMEOUT_MS);
+        else dropPeer(s, link, 'соединение потеряно');
       };
-      s.recoveryTimer = setTimeout(giveUp, RECOVERY_TIMEOUT_MS);
+      link.recoveryTimer = setTimeout(giveUp, RECOVERY_TIMEOUT_MS);
     } else if (pc.connectionState === 'failed') {
-      endCall(s, 'Прямое соединение не удалось. Возможно, нужен TURN-сервер.');
+      dropPeer(s, link, 'прямое соединение не удалось (возможно, нужен TURN-сервер)');
     }
-  });
+  };
+  pc?.addEventListener('connectionstatechange', onState);
 }
 
-function startTimeout(s) {
-  clearTimeout(s.connectTimer);
-  s.connectTimer = setTimeout(() => {
-    if (session === s && !s.connected) {
-      endCall(s, 'Не удалось соединиться за отведённое время. Возможно, нужен TURN-сервер.');
-    }
-  }, CONNECT_TIMEOUT_MS);
+/** Ограничивает исходящее видео, чтобы группа не забивала канал. */
+function limitBitrate(pc) {
+  const sender = pc.getSenders().find((x) => x.track?.kind === 'video');
+  if (!sender) return;
+  const params = sender.getParameters();
+  if (!params.encodings?.length) return;
+  params.encodings[0].maxBitrate = VIDEO_BITRATE;
+  sender.setParameters(params).catch(() => {});
 }
 
-function playRemote() {
-  ui.remoteVideo.play()
-    .then(() => { ui.unmute.hidden = true; })
-    .catch((error) => {
-      // Браузер запретил автовоспроизведение со звуком (часто на iOS).
-      if (error.name === 'NotAllowedError') ui.unmute.hidden = false;
-    });
+function removeLink(s, link) {
+  s.links.delete(link.id); // сначала удаляем, чтобы close не сработал повторно
+  clearTimeout(link.connectTimer);
+  clearTimeout(link.recoveryTimer);
+  link.call?.close();
+  link.conn.close();
+  link.video.srcObject = null;
+  link.figure.remove();
+  ui.videos.classList.toggle('many', ui.videos.children.length > 2);
+  updatePipButton();
 }
 
-function clearRemote() {
-  ui.remoteVideo.srcObject = null;
-  ui.unmute.hidden = true;
+/** Один участник пропал; остальные продолжают разговор. */
+function dropPeer(s, link, reason) {
+  if (session !== s || s.links.get(link.id) !== link) return;
+  const { name, isRoomHost } = link;
+  removeLink(s, link);
+  systemMessage(`${name}: ${reason}`);
+  updateControls();
+
+  if (!s.isHost && !s.links.size) return fail(`${name}: ${reason}. В комнате никого не осталось.`);
+  if (isRoomHost) systemMessage('Создатель комнаты недоступен: новые участники войти не смогут.');
+  if (!s.links.size) releaseAwake();
+  refreshStatus(s);
 }
 
-/** Закрывает соединения с собеседником, но не трогает камеру и комнату. */
-function closeLink(s) {
-  clearTimeout(s.connectTimer);
-  clearTimeout(s.recoveryTimer);
-  const { conn, call } = s;
-  s.conn = s.call = s.remoteState = null; // сначала обнуляем, чтобы close не сработал повторно
-  s.connected = false;
-  call?.close();
-  conn?.close();
-  clearRemote();
-  updateRemoteView();
-  releaseAwake();
-}
-
-/** Собеседник пропал: хозяин ждёт нового, гость выходит. */
-function endCall(s, reason) {
-  if (session !== s) return;
-  if (!s.isHost) return fail(reason);
-  closeLink(s);
-  if (s.peer.open) showWaiting(s, `${reason} `);
-  else setStatus(`${reason} Переподключаемся к серверу…`, 'wait');
-}
-
-function teardown() {
+function teardown(delayDestroy = 0) {
   const s = session;
   if (!s) return;
   session = null;
-  closeLink(s);
-  s.peer?.destroy();
+  const all = [...s.links.values()];
+  const close = () => {
+    all.forEach((l) => removeLink(s, l));
+    s.peer?.destroy();
+  };
+  all.forEach((l) => {
+    clearTimeout(l.connectTimer);
+    clearTimeout(l.recoveryTimer);
+    l.figure.remove();
+    l.video.srcObject = null;
+  });
+  // Пауза при сбросе даёт сообщению «bye» уйти.
+  if (delayDestroy) setTimeout(close, delayDestroy);
+  else close();
   s.stream?.getTracks().forEach((t) => t.stop());
   ui.localVideo.srcObject = null;
+  ui.unmute.hidden = true;
+  ui.videos.classList.remove('many');
+  releaseAwake();
+  updatePipButton();
   updateControls();
 }
 
@@ -562,25 +713,10 @@ function fail(message) {
   setStatus(message, 'error');
 }
 
-function sayBye() {
-  if (session?.conn?.open) session.conn.send({ type: 'bye' });
-}
-
 function reset() {
-  sayBye();
-  const s = session;
-  if (s) {
-    session = null; // интерфейс освобождаем сразу
-    clearTimeout(s.connectTimer);
-    clearTimeout(s.recoveryTimer);
-    s.stream?.getTracks().forEach((t) => t.stop());
-    ui.localVideo.srcObject = null;
-    // Небольшая пауза, чтобы «bye» успел уйти.
-    setTimeout(() => s.peer?.destroy(), 200);
-  }
-  clearRemote();
-  updateRemoteView();
-  releaseAwake();
+  broadcast({ type: 'bye' });
+  teardown(200);
+  ui.messages.replaceChildren();
   ui.room.value = new URLSearchParams(location.search).get('room')?.toUpperCase() || '';
   updateControls();
   setStatus('Сброшено. Создайте комнату или войдите по коду.');
@@ -595,10 +731,11 @@ let wakeLock = null;
 let restoring = false;
 
 async function keepAwake() {
-  if (!session?.connected || document.hidden || (wakeLock && !wakeLock.released)) return;
+  const active = () => links().some((l) => l.connected);
+  if (!active() || document.hidden || (wakeLock && !wakeLock.released)) return;
   try {
     wakeLock = await navigator.wakeLock?.request('screen');
-    if (!session?.connected) releaseAwake();
+    if (!active()) releaseAwake();
   } catch { /* например, режим энергосбережения */ }
 }
 
@@ -609,9 +746,7 @@ function releaseAwake() {
 
 function watchTrack(s, t) {
   t.onended = () => {
-    if (session !== s) return;
-    if (document.hidden) return; // восстановим при возвращении
-    restoreMedia();
+    if (session === s && !document.hidden) restoreMedia();
   };
 }
 
@@ -628,15 +763,17 @@ async function restoreMedia() {
       if (!next) continue;
       if (session !== s) return next.stop();
       next.enabled = old.enabled;
-      const sender = s.call?.peerConnection?.getSenders().find((x) => x.track === old);
-      await sender?.replaceTrack(next);
+      for (const link of links()) {
+        const sender = link.call?.peerConnection?.getSenders().find((x) => x.track === old);
+        await sender?.replaceTrack(next);
+      }
       s.stream.removeTrack(old);
       s.stream.addTrack(next);
       watchTrack(s, next);
     }
     ui.localVideo.srcObject = s.stream;
     updateControls();
-    sendState();
+    broadcast(stateMessage());
   } catch (error) {
     if (session === s) setStatus(mediaErrorText(error), 'error');
   } finally {
@@ -651,23 +788,25 @@ document.addEventListener('visibilitychange', () => {
   restoreMedia();
   keepAwake();
   ui.localVideo.play().catch(() => {});
-  if (ui.remoteVideo.srcObject) playRemote();
+  playRemote();
 });
 
-// «Картинка в картинке»: окно собеседника поверх других приложений.
-const togglePip = async () => {
+// «Картинка в картинке»: окно участника поверх других приложений.
+const pipCandidate = () => links().find((l) => l.video.videoWidth && l.state?.cam !== false)?.video;
+
+function updatePipButton() {
+  ui.pip.hidden = !(document.pictureInPictureEnabled && pipCandidate());
+}
+
+async function togglePip() {
   try {
     if (document.pictureInPictureElement) await document.exitPictureInPicture();
-    else await ui.remoteVideo.requestPictureInPicture();
+    else await pipCandidate()?.requestPictureInPicture();
   } catch {
-    setStatus('Окно поверх других сейчас недоступно.', session?.connected ? 'ok' : 'idle');
+    setStatus('Окно поверх других сейчас недоступно.');
   }
-};
-ui.remoteVideo.addEventListener('loadedmetadata', () => {
-  $('pipBtn').hidden = !(document.pictureInPictureEnabled && ui.remoteVideo.videoWidth);
-});
-ui.remoteVideo.addEventListener('emptied', () => { $('pipBtn').hidden = true; });
-$('pipBtn').addEventListener('click', togglePip);
+}
+
 try {
   // Поддерживающие браузеры могут открывать окно сами при сворачивании.
   navigator.mediaSession.setActionHandler('enterpictureinpicture', togglePip);
@@ -705,7 +844,9 @@ ui.reset.addEventListener('click', reset);
 ui.copy.addEventListener('click', copyInvite);
 ui.mic.addEventListener('click', () => toggleTrack('audio'));
 ui.cam.addEventListener('click', () => toggleTrack('video'));
+ui.pip.addEventListener('click', togglePip);
 ui.unmute.addEventListener('click', playRemote);
+ui.chatForm.addEventListener('submit', sendChat);
 ui.audioOnly.addEventListener('click', () => {
   audioOnly = !audioOnly;
   ui.localPlaceholder.textContent = audioOnly ? 'Только аудио' : 'Камера выключена';
@@ -722,16 +863,17 @@ ui.room.addEventListener('keydown', (e) => {
 
 window.addEventListener('pagehide', (e) => {
   if (e.persisted) return; // страница лишь заморожена и может вернуться
-  sayBye();
+  broadcast({ type: 'bye' });
   teardown();
 });
 
 /* ================= Старт ================= */
 
+try { ui.name.value = localStorage.getItem('oxk-name') || ''; } catch { /* хранилище недоступно */ }
 const invited = new URLSearchParams(location.search).get('room');
 if (invited) {
   ui.room.value = invited.trim().toUpperCase().slice(0, 32);
-  setStatus('Вас пригласили в комнату. Нажмите «Войти».');
+  setStatus('Вас пригласили в комнату. Впишите имя и нажмите «Войти».');
 }
 updateControls();
 </script>
