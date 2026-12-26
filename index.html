@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <title>OXK</title>
-<meta name="theme-color" content="#0f1216">
+<meta name="theme-color" content="#ffc2da">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="OXK">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root {
-    --bg: #0f1216; --panel: #181d24; --line: #2a313c; --text: #e8ecf1;
-    --muted: #94a0af; --accent: #4f8cff; --ok: #35c46a; --warn: #f0b429; --bad: #ef5b5b;
+    --bg: #ffe0ec; --panel: #fff3f8; --line: #f49ac1; --text: #4a1730;
+    --muted: #8c4666; --accent: #c92a72; --ok: #1f8f4e; --warn: #e09000; --bad: #c4203c;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
+    margin: 0; background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Ctext x='12' y='40' font-size='26' opacity='.22'%3E%F0%9F%90%B7%3C/text%3E%3Ctext x='58' y='86' font-size='20' opacity='.22'%3E%F0%9F%90%BD%3C/text%3E%3C/svg%3E"); color: var(--text);
     font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   main {
@@ -39,20 +39,20 @@
   .head img { border-radius: 9px; }
   .row.head > button { flex: 0 0 auto; margin-left: auto; }
   input {
-    flex: 1 1 200px; min-width: 0; padding: 10px 12px; font: inherit;
+    background-color: #fff !important; flex: 1 1 200px; min-width: 0; padding: 10px 12px; font: inherit;
     background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
   }
   #roomInput { text-transform: uppercase; letter-spacing: .08em; }
   #roomInput::placeholder { text-transform: none; letter-spacing: normal; }
   button {
     min-height: 44px; padding: 10px 16px; font: inherit; cursor: pointer;
-    background: #252c36; color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+    background: #ffd1e3; color: var(--text); border: 1px solid var(--line); border-radius: 10px;
   }
-  button:hover:not(:disabled) { filter: brightness(1.2); }
+  button:hover:not(:disabled) { filter: brightness(.95); }
   button:disabled, input:disabled { opacity: .4; cursor: default; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.off { background: var(--bad); border-color: var(--bad); color: #fff; }
-  button.active { border-color: var(--accent); background: #1e335c; }
+  button.active { border: 2px solid var(--accent); background: #ff9fc6; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .hint { margin: 0; color: var(--muted); font-size: .85rem; }
 
@@ -71,18 +71,21 @@
   #videos { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
   .tile {
     position: relative; margin: 0; aspect-ratio: 4 / 3; overflow: hidden;
-    background: #000; border: 1px solid var(--line); border-radius: 14px;
+    background: #4a1730; border: 6px solid #ff8fbc; border-radius: 28px;
   }
+  .tile::before, .tile::after { position: absolute; top: 4px; z-index: 1; font-size: 26px; pointer-events: none; }
+  .tile::before { content: "🐷"; left: 8px; }
+  .tile::after { content: "🐷"; right: 8px; }
   video { width: 100%; height: 100%; object-fit: contain; display: block; }
   #localVideo { transform: scaleX(-1); }
   .placeholder {
     position: absolute; inset: 0; display: grid; place-items: center;
-    padding: 12px; text-align: center; color: var(--muted); background: #0a0c0f;
+    padding: 12px; text-align: center; color: #ffd1e3; background: #5c2440;
   }
   figcaption {
-    position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 8px;
+    position: absolute; left: 6px; bottom: 8px; max-width: calc(100% - 66px); padding: 2px 8px;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    border-radius: 8px; background: rgba(0, 0, 0, .65); font-size: .85rem;
+    border-radius: 12px; background: #ffd1e3; color: var(--text); font-size: .85rem;
   }
 
   #messages { height: 240px; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -93,6 +96,23 @@
   #chatForm { flex-wrap: nowrap; }
   #chatInput { flex-basis: 0; }
 
+  .react { position: absolute; right: 6px; bottom: 6px; z-index: 2; min-width: 44px; padding: 4px; font-size: 22px; }
+  .pig {
+    position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+    font-size: 84px; pointer-events: none; animation: pig 1.8s ease-out forwards;
+  }
+  @keyframes pig {
+    0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.2); opacity: 1; }
+    75% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; }
+  }
+  #splash {
+    position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; overflow: auto;
+    align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center;
+    background: #ffc2da;
+  }
+  #splash img { width: min(60vw, 260px); border-radius: 48px; border: 6px solid #fff; }
+  #splash button { min-width: 220px; font-size: 1.15rem; }
+
   @media (max-width: 600px) {
     main { padding-left: 10px; padding-right: 10px; }
     .controls > button { flex: 1 1 calc(50% - 8px); }
@@ -101,23 +121,28 @@
 </style>
 </head>
 <body>
-<main>
+<div id="splash" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
+  <img src="icon-512.png" alt="Свинка">
+  <h1 id="splashTitle">Хрю! Добро пожаловать в OXK 🐷</h1>
+  <button id="continueBtn" class="primary">Продолжить 🐽</button>
+</div>
+<main inert>
   <header class="row head">
     <img src="icon-192.png" alt="" width="36" height="36">
-    <h1>OXK</h1>
+    <h1>🐷 OXK 🐷</h1>
     <button id="installBtn" hidden>Установить приложение</button>
   </header>
   <p class="hint" id="iosHint" hidden>Чтобы установить на iPhone/iPad: в Safari нажмите «Поделиться» → «На экран „Домой“».</p>
 
   <section class="panel">
     <div class="row">
-      <input type="text" id="nameInput" maxlength="24" autocomplete="nickname" placeholder="Ваше имя" aria-label="Ваше имя">
+      <input type="text" id="nameInput" maxlength="24" autocomplete="nickname" placeholder="🐷 Ваш свинский ник" aria-label="Ваше имя">
     </div>
     <div class="row controls">
       <input type="text" id="roomInput" maxlength="300" autocomplete="off" autocapitalize="characters"
              spellcheck="false" placeholder="Код или ссылка (пусто — создадим)" aria-label="Код комнаты">
-      <button id="createBtn" class="primary">Создать комнату</button>
-      <button id="joinBtn">Войти</button>
+      <button id="createBtn" class="primary">🐽 Создать комнату</button>
+      <button id="joinBtn">🐷 Войти</button>
     </div>
     <div class="row controls">
       <button id="audioOnlyBtn" aria-pressed="false">Режим только аудио</button>
@@ -132,7 +157,7 @@
     <figure class="tile">
       <video id="localVideo" autoplay muted playsinline></video>
       <div class="placeholder" id="localPlaceholder">Камера выключена</div>
-      <figcaption>Вы</figcaption>
+      <figcaption id="localCaption">🐷 Вы</figcaption>
     </figure>
   </section>
 
@@ -142,11 +167,11 @@
     <button id="micBtn" disabled>Микрофон: вкл</button>
     <button id="camBtn" disabled>Камера: вкл</button>
     <button id="pipBtn" hidden>Окно поверх других</button>
-    <button id="resetBtn">Сбросить</button>
+    <button id="resetBtn">Очистить</button>
   </section>
 
   <section class="panel">
-    <h2>Чат</h2>
+    <h2>🐷 Свинский чат</h2>
     <div id="messages" role="log" aria-live="polite"></div>
     <form class="row" id="chatForm">
       <input type="text" id="chatInput" maxlength="1000" autocomplete="off" enterkeyhint="send"
@@ -163,7 +188,7 @@
 /* ================= Настройки ================= */
 
 // Префикс отделяет комнаты этого приложения от чужих ID на общем сервере PeerJS.
-const ID_PREFIX = 'p2pcall-v2-';
+const ID_PREFIX = 'p2pcall-v3-';
 
 // Сигналинг идёт через бесплатный облачный сервер PeerJS (используется по умолчанию).
 const PEER_OPTIONS = {
@@ -171,6 +196,12 @@ const PEER_OPTIONS = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
+      // Общий бесплатный TURN из настроек PeerJS. Его работа не гарантирована.
+      {
+        urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'],
+        username: 'peerjs',
+        credential: 'peerjsp'
+      },
       // TURN-сервер нужен, если звонок не соединяется (мобильные сети, строгий NAT,
       // корпоративные файрволы). Раскомментируйте и впишите свои данные.
       // Всё в этом файле видно посетителям: используйте временные или ограниченные учётные данные.
@@ -185,7 +216,8 @@ const PEER_OPTIONS = {
 
 // Каждый шлёт своё видео каждому напрямую (mesh), поэтому участников немного.
 const MAX_PEOPLE = 6;
-const VIDEO_BITRATE = 500_000;      // бит/с на одного собеседника
+const VIDEO_BUDGET = 1_200_000;     // общий исходящий поток видео, бит/с
+const MAX_RETRIES = 5;              // попыток переподключения к участнику
 const CONNECT_TIMEOUT_MS = 25000;
 const RECOVERY_TIMEOUT_MS = 30000;
 
@@ -212,8 +244,9 @@ function setStatus(text, type = 'idle') {
 
 const track = (kind) => session?.stream?.getTracks().find((t) => t.kind === kind);
 const links = () => [...(session?.links.values() ?? [])];
-const myName = () => ui.name.value.trim() || 'Гость';
-const cleanName = (value) => String(value ?? '').trim().slice(0, 24) || 'Гость';
+const myName = () => ui.name.value.trim() || 'Свинка';
+const cleanName = (value) => String(value ?? '').trim().slice(0, 24) || 'Свинка';
+const pigName = (link) => `🐷 ${link.name}`;
 
 function updateControls() {
   const busy = Boolean(session);
@@ -226,6 +259,9 @@ function updateControls() {
   ui.copy.disabled = !normalizeCode(ui.room.value);
   ui.chatInput.disabled = ui.send.disabled = !canChat;
 
+  ui.reset.textContent = busy ? '🚪 Выйти из звонка' : 'Очистить';
+  ui.reset.classList.toggle('off', busy);
+  $('localCaption').textContent = `🐷 ${myName()} (вы)`;
   ui.mic.disabled = !mic;
   ui.cam.disabled = !cam;
   ui.mic.textContent = `Микрофон: ${mic && !mic.enabled ? 'выкл' : 'вкл'}`;
@@ -240,18 +276,18 @@ function updateControls() {
 
 /** Общий статус по всем участникам. */
 function refreshStatus(s) {
-  if (session !== s) return;
+  if (session !== s || s.entering || !s.stream) return;
   const all = links();
   const connected = all.filter((l) => l.connected).length;
   const note = s.noCamera ? ' Камера недоступна.' : '';
 
   if (connected) {
     const pending = all.length - connected;
-    setStatus(`Соединено. Участников: ${connected + 1}${pending ? `, подключаются: ${pending}` : ''}.${note}`, 'ok');
-  } else if (all.length) {
+    setStatus(`Соединено. Свинок в комнате: ${connected + 1}${pending ? `, подключаются: ${pending}` : ''}.${note}`, 'ok');
+  } else if (all.length || s.retries.size) {
     setStatus('Подключаемся к участникам…', 'wait');
-  } else if (s.isHost && s.peer?.open) {
-    setStatus(`Комната ${s.code} создана. Отправьте приглашение и ждите участников.${note}`, 'wait');
+  } else {
+    setStatus(`Вы в комнате ${s.code}. Отправьте приглашение и ждите свинок.${note}`, 'wait');
   }
 }
 
@@ -265,9 +301,15 @@ function createTile(link) {
   video.playsInline = true;
   const placeholder = document.createElement('div');
   placeholder.className = 'placeholder';
-  placeholder.textContent = 'Подключается…';
+  placeholder.textContent = '🐷 Подключается…';
   const caption = document.createElement('figcaption');
-  figure.append(video, placeholder, caption);
+  const react = document.createElement('button');
+  react.type = 'button';
+  react.className = 'react';
+  react.textContent = '🐷';
+  react.setAttribute('aria-label', `Отправить свинку: ${link.name}`);
+  react.addEventListener('click', () => sendPig(link));
+  figure.append(video, placeholder, caption, react);
   ui.videos.append(figure);
 
   video.addEventListener('loadedmetadata', updatePipButton);
@@ -280,8 +322,8 @@ function updateTile(link) {
   const stream = link.video.srcObject;
   const hasVideo = Boolean(stream?.getVideoTracks().length) && link.state?.cam !== false;
   link.placeholder.hidden = hasVideo;
-  if (stream) link.placeholder.textContent = 'Без видео';
-  link.caption.textContent = link.name + (link.state?.mic === false ? ' (микрофон выкл)' : '');
+  if (stream) link.placeholder.textContent = '🐷 Без видео';
+  link.caption.textContent = pigName(link) + (link.state?.mic === false ? ' (микрофон выкл)' : '');
   ui.videos.classList.toggle('many', ui.videos.children.length > 2);
 }
 
@@ -294,6 +336,37 @@ function playRemote() {
       if (error.name === 'NotAllowedError') ui.unmute.hidden = false;
     });
   });
+}
+
+/* ================= Реакция-свинка ================= */
+
+function showPig(figure) {
+  if (!figure) return;
+  figure.querySelector('.pig')?.remove();
+  const pig = document.createElement('div');
+  pig.className = 'pig';
+  pig.textContent = '🐷';
+  figure.append(pig);
+  setTimeout(() => pig.remove(), 1800);
+}
+
+/** Свинку на окне участника видят все в комнате. */
+function sendPig(link) {
+  if (!link.conn.open || Date.now() - (link.lastPig || 0) < 1000) return;
+  link.lastPig = Date.now();
+  broadcast({ type: 'react', to: link.id });
+  showPig(link.figure);
+  systemMessage(`🐷 ${myName()} → ${link.name}`);
+}
+
+function receivePig(s, from, to) {
+  if (Date.now() - (from.gotPig || 0) < 800) return; // защита от спама
+  const mine = to === s.peer.id;
+  const target = s.links.get(to);
+  if (!mine && !target) return;
+  from.gotPig = Date.now();
+  showPig(mine ? ui.localVideo.parentElement : target.figure);
+  systemMessage(`🐷 ${from.name} → ${mine ? 'вам' : target.name}`);
 }
 
 /* ================= Чат ================= */
@@ -325,7 +398,7 @@ function sendChat(event) {
   const text = ui.chatInput.value.trim();
   if (!text || !links().some((l) => l.conn.open)) return;
   broadcast({ type: 'chat', text });
-  addMessage(myName(), text, 'mine');
+  addMessage(`🐷 ${myName()}`, text, 'mine');
   ui.chatInput.value = '';
 }
 
@@ -401,6 +474,7 @@ function toggleTrack(kind) {
 
 const stateMessage = () => ({
   type: 'state',
+  door: Boolean(session?.door?.open),
   mic: Boolean(track('audio')?.enabled),
   cam: Boolean(track('video')?.enabled)
 });
@@ -428,7 +502,10 @@ async function start(isHost) {
   ui.room.value = code;
   try { localStorage.setItem('oxk-name', ui.name.value.trim()); } catch { /* хранилище недоступно */ }
 
-  const s = session = { isHost, code, generated, stream: null, peer: null, links: new Map() };
+  const s = session = {
+    creator: isHost, entering: !isHost, code, generated, stream: null, peer: null, door: null,
+    links: new Map(), admitted: new Map(), retries: new Map()
+  };
   ui.messages.replaceChildren();
   updateControls();
   setStatus('Запрашиваем доступ к устройствам…', 'wait');
@@ -453,30 +530,21 @@ async function start(isHost) {
 
 function createPeer(s) {
   setStatus('Подключаемся к серверу сигналинга…', 'wait');
-  // ID комнаты получает только создатель; у остальных случайные, неугадываемые ID.
-  const peer = s.peer = s.isHost
-    ? new Peer(ID_PREFIX + s.code, PEER_OPTIONS)
-    : new Peer(PEER_OPTIONS);
+  // У каждого участника свой случайный ID для звонков. Отдельный «вход» с ID комнаты
+  // держит один из участников; если он уходит, вход открывает другой.
+  const peer = s.peer = new Peer(PEER_OPTIONS);
   const current = () => session === s && s.peer === peer;
 
   peer.on('open', () => {
     if (!current()) return;
-    if (s.isHost) return refreshStatus(s);
-    if (s.links.size) return;
-    setStatus('Ищем комнату…', 'wait');
-    addLink(s, peer.connect(ID_PREFIX + s.code, { reliable: true, metadata: { name: myName() } }), true);
+    if (s.creator && !s.door) openDoor(s);
+    else if (s.entering && !s.entryTimer) enterRoom(s);
   });
 
   peer.on('connection', (conn) => {
     if (!current()) return conn.close();
-    if (s.links.size >= MAX_PEOPLE - 1) {
-      conn.on('open', () => {
-        conn.send({ type: 'full' });
-        setTimeout(() => conn.close(), 500);
-      });
-      return;
-    }
-    addLink(s, conn, false);
+    if (!s.links.has(conn.peer) && s.links.size >= MAX_PEOPLE - 1) return conn.close();
+    addLink(s, conn, false, conn.metadata?.name);
   });
 
   peer.on('call', (call) => {
@@ -487,72 +555,158 @@ function createPeer(s) {
   });
 
   // Потерян только сигналинг: уже идущий звонок при этом продолжает работать.
-  peer.on('disconnected', () => {
-    if (!current() || peer.destroyed) return;
-    setTimeout(() => {
-      if (current() && !peer.destroyed && peer.disconnected) peer.reconnect();
-    }, 2000);
-  });
+  peer.on('disconnected', () => setTimeout(reconnectSignaling, 2000));
 
   peer.on('error', (error) => {
     if (!current()) return;
-    const inCall = links().some((l) => l.connected);
-    switch (error.type) {
-      case 'unavailable-id':
-        if (s.generated) {
-          peer.destroy();
-          s.code = generateCode();
-          ui.room.value = s.code;
-          createPeer(s);
-        } else if (!inCall) {
-          fail('Этот код комнаты уже занят. Укажите другой или очистите поле.');
-        }
-        break;
-      case 'peer-unavailable':
-        // Если уже кто-то есть, значит вышел один из участников — это не ошибка.
-        if (!inCall) fail('Комната не найдена. Проверьте код и убедитесь, что создатель не закрыл приложение.');
-        break;
-      case 'browser-incompatible':
-        fail('Этот браузер не поддерживает нужные функции WebRTC.');
-        break;
-      default:
-        if (!inCall) fail(`Нет связи с сервером или участником: ${error.message || error.type}`);
+    if (error.type === 'browser-incompatible') return fail('Этот браузер не поддерживает нужные функции WebRTC.');
+    if (error.type === 'peer-unavailable') {
+      if (s.entering) return fail('Комната не найдена. Проверьте код и убедитесь, что в ней кто-то есть.');
+      const gone = links().find((l) => !l.connected && String(error.message).includes(l.id));
+      if (gone) dropPeer(s, gone, 'не отвечает');
+      return;
+    }
+    // После входа в комнату сетевые сбои не завершают звонок.
+    if (s.entering || (s.creator && !s.door?.open && !s.links.size)) {
+      fail(`Нет связи с сервером: ${error.message || error.type}`);
     }
   });
 }
 
+function reconnectSignaling() {
+  for (const peer of [session?.peer, session?.door]) {
+    if (peer && !peer.destroyed && peer.disconnected) peer.reconnect();
+  }
+}
+
+/** Новичок спрашивает у «входа», кто в комнате, и сам соединяется с каждым. */
+function enterRoom(s) {
+  setStatus('Ищем комнату…', 'wait');
+  const conn = s.peer.connect(ID_PREFIX + s.code, { reliable: true, metadata: { name: myName() } });
+  s.entryTimer = setTimeout(() => {
+    if (session === s && s.entering) fail('Не удалось войти в комнату. Возможно, нужен TURN-сервер.');
+  }, CONNECT_TIMEOUT_MS);
+
+  conn.on('data', (msg) => {
+    if (session !== s || !s.entering) return;
+    if (msg?.type === 'full') return fail(`Комната заполнена: максимум ${MAX_PEOPLE} участников.`);
+    if (msg?.type !== 'welcome') return;
+    s.entering = false;
+    clearTimeout(s.entryTimer);
+    conn.close();
+    msg.members.forEach((m) => connectTo(s, m.id, cleanName(m.name), 0));
+    refreshStatus(s);
+  });
+}
+
+function openDoor(s) {
+  const door = s.door = new Peer(ID_PREFIX + s.code, PEER_OPTIONS);
+  const current = () => session === s && s.door === door;
+
+  door.on('open', () => {
+    if (!current()) return;
+    s.opened = true;
+    broadcast(stateMessage());
+    refreshStatus(s);
+  });
+
+  door.on('connection', (conn) => {
+    if (!current()) return conn.close();
+    conn.on('open', () => {
+      if (!current()) return;
+      const now = Date.now();
+      s.admitted.forEach((v, id) => { if (now - v.time > 30000) s.admitted.delete(id); });
+      // Кроме подключённых учитываем тех, кто только что вошёл и ещё соединяется.
+      const members = new Map([[s.peer.id, myName()]]);
+      s.admitted.forEach((v, id) => members.set(id, v.name));
+      links().forEach((l) => members.set(l.id, l.name));
+      members.delete(conn.peer);
+      if (members.size >= MAX_PEOPLE) {
+        conn.send({ type: 'full' });
+      } else {
+        s.admitted.set(conn.peer, { name: cleanName(conn.metadata?.name), time: now });
+        conn.send({ type: 'welcome', members: [...members].map(([id, name]) => ({ id, name })) });
+      }
+      setTimeout(() => conn.close(), 3000);
+    });
+  });
+
+  door.on('disconnected', () => setTimeout(reconnectSignaling, 2000));
+
+  door.on('error', (error) => {
+    if (!current() || error.type === 'peer-unavailable') return;
+    const firstTime = s.creator && !s.opened;
+    if (!firstTime && door.open) return;
+    s.door = null;
+    door.destroy();
+    if (!firstTime) return scheduleDoor(s, 5000);
+    if (error.type !== 'unavailable-id') return fail(`Нет связи с сервером: ${error.message || error.type}`);
+    if (!s.generated) return fail('Этот код комнаты уже занят. Нажмите «Войти» или укажите другой.');
+    s.code = generateCode();
+    ui.room.value = s.code;
+    openDoor(s);
+  });
+}
+
+/** Если «вход» никто не держит, его открывает участник с наименьшим ID. */
+function scheduleDoor(s, delay = 1500) {
+  clearTimeout(s.doorTimer);
+  s.doorTimer = setTimeout(() => {
+    if (session !== s || s.door || s.entering) return;
+    if (links().some((l) => l.state?.door)) return;
+    const ids = [s.peer.id, ...links().filter((l) => l.connected).map((l) => l.id)].sort();
+    if (ids[0] === s.peer.id) openDoor(s);
+    else scheduleDoor(s, 5000);
+  }, delay);
+}
+
 /* ================= Участники ================= */
 
+/** Соединение с участником по инициативе этой стороны (и повторные попытки). */
+function connectTo(s, id, name, attempt) {
+  if (session !== s || s.links.has(id)) return;
+  reconnectSignaling();
+  const conn = s.peer.disconnected ? null : s.peer.connect(id, { reliable: true, metadata: { name: myName() } });
+  if (conn) addLink(s, conn, true, name, attempt);
+  else retryLater(s, id, name, attempt);
+}
+
+function retryLater(s, id, name, attempt) {
+  if (attempt >= MAX_RETRIES) {
+    s.retries.delete(id);
+    systemMessage(`🐷 ${name}: переподключиться не удалось`);
+    return;
+  }
+  clearTimeout(s.retries.get(id));
+  s.retries.set(id, setTimeout(() => {
+    s.retries.delete(id);
+    connectTo(s, id, name, attempt + 1);
+  }, 1500 * (attempt + 1)));
+}
+
 /**
- * Пара участников: канал данных (чат, состояние) + медиазвонок.
+ * Пара участников: канал данных (чат, реакции, состояние) + медиазвонок.
  * Инициатор всегда тот, кто пришёл позже (outgoing = true).
  */
-function addLink(s, conn, outgoing) {
+function addLink(s, conn, outgoing, name, attempts = 0) {
   const id = conn.peer;
-  s.links.get(id)?.conn.close();
-  if (s.links.has(id)) removeLink(s, s.links.get(id));
+  const old = s.links.get(id);
+  if (old) removeLink(s, old);
 
   const link = {
-    id, conn, outgoing, call: null, connected: false, state: null,
-    name: cleanName(conn.metadata?.name),
-    isRoomHost: !s.isHost && id === ID_PREFIX + s.code
+    id, conn, outgoing, attempts, call: null, connected: false, state: null, name: cleanName(name)
   };
   s.links.set(id, link);
+  s.admitted.delete(id);
   createTile(link);
   link.connectTimer = setTimeout(() => {
-    if (!link.connected) dropPeer(s, link, 'не удалось соединиться (возможно, нужен TURN-сервер)');
+    if (!link.connected) dropPeer(s, link, 'не удалось соединиться');
   }, CONNECT_TIMEOUT_MS);
 
   const current = () => session === s && s.links.get(id) === link;
 
   conn.on('open', () => {
     if (!current()) return;
-    // Создатель сообщает новичку, с кем ещё нужно соединиться (только с пришедшими раньше).
-    if (s.isHost) {
-      const all = links();
-      const members = all.slice(0, all.indexOf(link)).map((l) => ({ id: l.id, name: l.name }));
-      conn.send({ type: 'welcome', name: myName(), members });
-    }
     conn.send(stateMessage());
     if (link.outgoing) placeCall(s, link);
     updateControls();
@@ -562,34 +716,22 @@ function addLink(s, conn, outgoing) {
   conn.on('data', (msg) => {
     if (!current() || !msg) return;
     switch (msg.type) {
-      case 'welcome':
-        if (!link.isRoomHost) return;
-        link.name = cleanName(msg.name);
-        updateTile(link);
-        for (const m of msg.members) {
-          const next = s.peer.connect(m.id, { reliable: true, metadata: { name: myName() } });
-          addLink(s, next, true);
-          s.links.get(m.id).name = cleanName(m.name);
-          updateTile(s.links.get(m.id));
-        }
-        break;
-      case 'full':
-        if (link.isRoomHost) fail(`Комната заполнена: максимум ${MAX_PEOPLE} участников.`);
-        else dropPeer(s, link, 'нет свободного места');
-        break;
       case 'chat':
-        if (typeof msg.text === 'string') addMessage(link.name, msg.text.slice(0, 1000));
+        if (typeof msg.text === 'string') addMessage(pigName(link), msg.text.slice(0, 1000));
         break;
       case 'state':
         link.state = msg;
         updateTile(link);
         break;
+      case 'react':
+        receivePig(s, link, msg.to);
+        break;
       case 'bye':
-        dropPeer(s, link, 'выходит из комнаты');
+        dropPeer(s, link, 'выходит из звонка', false);
     }
   });
 
-  conn.on('close', () => { if (current()) dropPeer(s, link, 'отключается'); });
+  conn.on('close', () => { if (current()) dropPeer(s, link, 'пропала связь'); });
   conn.on('error', () => { if (current()) dropPeer(s, link, 'ошибка канала связи'); });
   refreshStatus(s);
 }
@@ -615,7 +757,7 @@ function setupCall(s, link, call) {
     updateTile(link);
     playRemote();
   });
-  call.on('close', () => { if (current()) dropPeer(s, link, 'завершает звонок'); });
+  call.on('close', () => { if (current()) dropPeer(s, link, 'пропала связь'); });
   call.on('error', () => { if (current()) dropPeer(s, link, 'ошибка звонка'); });
 
   const pc = call.peerConnection;
@@ -626,7 +768,9 @@ function setupCall(s, link, call) {
       clearTimeout(link.recoveryTimer);
       if (!link.connected) systemMessage(`${link.name}: на связи`);
       link.connected = true;
-      limitBitrate(pc);
+      link.attempts = 0;
+      links().forEach((l) => limitBitrate(l.call?.peerConnection));
+      scheduleDoor(s);
       keepAwake();
       refreshStatus(s);
     } else if (pc.connectionState === 'disconnected') {
@@ -639,7 +783,7 @@ function setupCall(s, link, call) {
       };
       link.recoveryTimer = setTimeout(giveUp, RECOVERY_TIMEOUT_MS);
     } else if (pc.connectionState === 'failed') {
-      dropPeer(s, link, 'прямое соединение не удалось (возможно, нужен TURN-сервер)');
+      dropPeer(s, link, 'прямое соединение не удалось');
     }
   };
   pc?.addEventListener('connectionstatechange', onState);
@@ -647,11 +791,12 @@ function setupCall(s, link, call) {
 
 /** Ограничивает исходящее видео, чтобы группа не забивала канал. */
 function limitBitrate(pc) {
+  if (!pc || pc.connectionState !== 'connected') return;
   const sender = pc.getSenders().find((x) => x.track?.kind === 'video');
   if (!sender) return;
   const params = sender.getParameters();
   if (!params.encodings?.length) return;
-  params.encodings[0].maxBitrate = VIDEO_BITRATE;
+  params.encodings[0].maxBitrate = Math.min(600_000, Math.round(VIDEO_BUDGET / Math.max(1, links().length)));
   sender.setParameters(params).catch(() => {});
 }
 
@@ -667,17 +812,16 @@ function removeLink(s, link) {
   updatePipButton();
 }
 
-/** Один участник пропал; остальные продолжают разговор. */
-function dropPeer(s, link, reason) {
+/** Один участник пропал; остальные продолжают. При сбое связи инициатор переподключается. */
+function dropPeer(s, link, reason, retry = true) {
   if (session !== s || s.links.get(link.id) !== link) return;
-  const { name, isRoomHost } = link;
+  const { id, name, outgoing, attempts } = link;
   removeLink(s, link);
-  systemMessage(`${name}: ${reason}`);
+  if (!retry || !attempts) systemMessage(`🐷 ${name}: ${reason}`);
+  if (retry && outgoing) retryLater(s, id, name, attempts);
+  if (!links().length) releaseAwake();
   updateControls();
-
-  if (!s.isHost && !s.links.size) return fail(`${name}: ${reason}. В комнате никого не осталось.`);
-  if (isRoomHost) systemMessage('Создатель комнаты недоступен: новые участники войти не смогут.');
-  if (!s.links.size) releaseAwake();
+  scheduleDoor(s);
   refreshStatus(s);
 }
 
@@ -685,9 +829,13 @@ function teardown(delayDestroy = 0) {
   const s = session;
   if (!s) return;
   session = null;
+  clearTimeout(s.entryTimer);
+  clearTimeout(s.doorTimer);
+  s.retries.forEach(clearTimeout);
   const all = [...s.links.values()];
   const close = () => {
     all.forEach((l) => removeLink(s, l));
+    s.door?.destroy();
     s.peer?.destroy();
   };
   all.forEach((l) => {
@@ -696,7 +844,7 @@ function teardown(delayDestroy = 0) {
     l.figure.remove();
     l.video.srcObject = null;
   });
-  // Пауза при сбросе даёт сообщению «bye» уйти.
+  // Пауза при выходе даёт сообщению «bye» уйти.
   if (delayDestroy) setTimeout(close, delayDestroy);
   else close();
   s.stream?.getTracks().forEach((t) => t.stop());
@@ -713,13 +861,17 @@ function fail(message) {
   setStatus(message, 'error');
 }
 
-function reset() {
+/** Выход только для себя: остальные продолжают встречу. */
+function leave() {
+  const wasInCall = Boolean(session);
   broadcast({ type: 'bye' });
   teardown(200);
   ui.messages.replaceChildren();
-  ui.room.value = new URLSearchParams(location.search).get('room')?.toUpperCase() || '';
+  if (!wasInCall) ui.room.value = '';
   updateControls();
-  setStatus('Сброшено. Создайте комнату или войдите по коду.');
+  setStatus(wasInCall
+    ? 'Вы вышли из звонка 🐷 Остальные продолжают. Чтобы вернуться, нажмите «Войти».'
+    : 'Создайте комнату или введите код.');
 }
 
 /* ================= Фоновый режим ================= */
@@ -783,8 +935,7 @@ async function restoreMedia() {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !session) return;
-  const { peer } = session;
-  if (peer && !peer.destroyed && peer.disconnected) peer.reconnect();
+  reconnectSignaling();
   restoreMedia();
   keepAwake();
   ui.localVideo.play().catch(() => {});
@@ -840,7 +991,13 @@ $('iosHint').hidden = !isIos || Boolean(installed);
 
 ui.create.addEventListener('click', () => start(true));
 ui.join.addEventListener('click', () => start(false));
-ui.reset.addEventListener('click', reset);
+ui.reset.addEventListener('click', leave);
+ui.name.addEventListener('input', updateControls);
+window.addEventListener('online', reconnectSignaling);
+$('continueBtn').addEventListener('click', () => {
+  $('splash').hidden = true;
+  document.querySelector('main').inert = false;
+});
 ui.copy.addEventListener('click', copyInvite);
 ui.mic.addEventListener('click', () => toggleTrack('audio'));
 ui.cam.addEventListener('click', () => toggleTrack('video'));
