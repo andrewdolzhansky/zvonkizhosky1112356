@@ -13,56 +13,85 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+  // Тема применяется до отрисовки, чтобы не мигала.
+  try { document.documentElement.dataset.theme = localStorage.getItem('oxk-theme') || 'pig'; }
+  catch { document.documentElement.dataset.theme = 'pig'; }
+</script>
 <style>
   :root {
-    --bg: #ffe0ec; --panel: #fff3f8; --line: #f49ac1; --text: #4a1730;
-    --muted: #8c4666; --accent: #c92a72; --ok: #1f8f4e; --warn: #e09000; --bad: #c4203c;
+    color-scheme: light;
+    --bg: #f3f4f8; --panel: #fff; --soft: #eaecf3; --line: #dfe2ea; --text: #171a23; --muted: #646b7c;
+    --accent: #5b5bf0; --ok: #159a55; --warn: #d98b00; --bad: #dc2f45; --wall: none;
   }
-  * { box-sizing: border-box; }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d0f14; --panel: #171a22; --soft: #232734; --line: #2b3040; --text: #eef0f6; --muted: #969db0;
+    --accent: #7676ff; --ok: #35c46a; --warn: #f0b429; --bad: #ef4d62;
+  }
+  :root[data-theme="pig"] {
+    --bg: #ffe0ec; --panel: #fff5f9; --soft: #ffd6e7; --line: #f8b4d0; --text: #4a1730; --muted: #8c4666;
+    --accent: #cc2d76; --wall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Ctext x='12' y='40' font-size='26' opacity='.2'%3E%F0%9F%90%B7%3C/text%3E%3Ctext x='58' y='86' font-size='20' opacity='.2'%3E%F0%9F%90%BD%3C/text%3E%3C/svg%3E");
+  }
+  :root:not([data-theme="pig"]) .pig-only { display: none; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
   body {
-    margin: 0; background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Ctext x='12' y='40' font-size='26' opacity='.22'%3E%F0%9F%90%B7%3C/text%3E%3Ctext x='58' y='86' font-size='20' opacity='.22'%3E%F0%9F%90%BD%3C/text%3E%3C/svg%3E"); color: var(--text);
+    margin: 0; min-height: 100vh; background: var(--bg) var(--wall); color: var(--text);
     font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   main {
-    max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
-    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+    padding: 16px 14px calc(100px + env(safe-area-inset-bottom));
   }
-  h1, h2 { margin: 0; font-size: 1.25rem; }
-  h2 { font-size: 1rem; }
+  h1, h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.05rem; }
+  svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+        stroke-linecap: round; stroke-linejoin: round; }
+  .panel, .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .panel {
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: 14px; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 16px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .06);
   }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .head { align-items: center; }
-  .head img { border-radius: 9px; }
-  .row.head > button { flex: 0 0 auto; margin-left: auto; }
-  input {
-    background-color: #fff !important; flex: 1 1 200px; min-width: 0; padding: 10px 12px; font: inherit;
-    background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
-  }
-  #roomInput { text-transform: uppercase; letter-spacing: .08em; }
-  #roomInput::placeholder { text-transform: none; letter-spacing: normal; }
-  button {
-    min-height: 44px; padding: 10px 16px; font: inherit; cursor: pointer;
-    background: #ffd1e3; color: var(--text); border: 1px solid var(--line); border-radius: 10px;
-  }
-  button:hover:not(:disabled) { filter: brightness(.95); }
-  button:disabled, input:disabled { opacity: .4; cursor: default; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.off { background: var(--bad); border-color: var(--bad); color: #fff; }
-  button.active { border: 2px solid var(--accent); background: #ff9fc6; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .head img { border-radius: 12px; }
   .hint { margin: 0; color: var(--muted); font-size: .85rem; }
 
+  input[type="text"] {
+    width: 100%; min-width: 0; min-height: 48px; padding: 10px 16px; font: inherit;
+    background: var(--soft); color: var(--text); border: 2px solid transparent; border-radius: 14px; outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer;
+    background: var(--soft); color: var(--text); border: 0; border-radius: 14px;
+  }
+  button:active:not(:disabled) { transform: scale(.96); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.off, button.danger { background: var(--bad); color: #fff; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .setting { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+  .switch {
+    appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0;
+    width: 52px; height: 32px; border-radius: 16px; background: var(--line); cursor: pointer; transition: .2s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); transition: .2s;
+  }
+  .switch:checked { background: var(--accent); }
+  .switch:checked::after { transform: translateX(20px); }
+
   #status {
-    display: flex; gap: 10px; align-items: center; padding: 10px 14px;
-    border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+    display: flex; gap: 10px; align-items: center; padding: 10px 16px; font-size: .92rem;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
   }
-  #status::before {
-    content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted);
-  }
+  #status::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
   #status[data-type="wait"]::before { background: var(--warn); }
   #status[data-type="ok"]::before { background: var(--ok); }
   #status[data-type="error"] { border-color: var(--bad); }
@@ -71,115 +100,182 @@
   #videos { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
   .tile {
     position: relative; margin: 0; aspect-ratio: 4 / 3; overflow: hidden;
-    background: #4a1730; border: 6px solid #ff8fbc; border-radius: 28px;
+    background: #11131a; border-radius: 22px;
   }
-  .tile::before, .tile::after { position: absolute; top: 4px; z-index: 1; font-size: 26px; pointer-events: none; }
-  .tile::before { content: "🐷"; left: 8px; }
-  .tile::after { content: "🐷"; right: 8px; }
+  [data-theme="pig"] .tile { background: #4a1730; border: 5px solid #ff8fbc; }
+  [data-theme="pig"] .tile::before, [data-theme="pig"] .tile::after {
+    content: "🐷"; position: absolute; top: 4px; left: 8px; z-index: 1; font-size: 24px; pointer-events: none;
+  }
+  [data-theme="pig"] .tile::after { left: auto; right: 8px; }
   video { width: 100%; height: 100%; object-fit: contain; display: block; }
   #localVideo { transform: scaleX(-1); }
   .placeholder {
-    position: absolute; inset: 0; display: grid; place-items: center;
-    padding: 12px; text-align: center; color: #ffd1e3; background: #5c2440;
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 12px;
+    text-align: center; color: #c9cddb; background: #1b1e28;
   }
+  [data-theme="pig"] .placeholder { color: #ffd1e3; background: #5c2440; }
   figcaption {
-    position: absolute; left: 6px; bottom: 8px; max-width: calc(100% - 66px); padding: 2px 8px;
+    position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 70px); padding: 3px 10px;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    border-radius: 12px; background: #ffd1e3; color: var(--text); font-size: .85rem;
+    border-radius: 20px; background: rgba(0, 0, 0, .55); color: #fff; font-size: .82rem;
   }
-
-  #messages { height: 240px; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
-  #messages p { margin: 0 0 6px; }
-  #messages b { color: var(--accent); }
-  #messages .mine b { color: var(--ok); }
-  #messages .system { color: var(--muted); font-size: .85rem; }
-  #chatForm { flex-wrap: nowrap; }
-  #chatInput { flex-basis: 0; }
-
-  .react { position: absolute; right: 6px; bottom: 6px; z-index: 2; min-width: 44px; padding: 4px; font-size: 22px; }
-  .pig {
-    position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
-    font-size: 84px; pointer-events: none; animation: pig 1.8s ease-out forwards;
-  }
+  .react { position: absolute; right: 6px; bottom: 6px; z-index: 2; min-height: 44px; width: 44px; padding: 0;
+           font-size: 22px; border-radius: 50%; background: rgba(255, 255, 255, .85); }
+  .pig { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+         font-size: 84px; pointer-events: none; animation: pig 1.8s ease-out forwards; }
   @keyframes pig {
     0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.2); opacity: 1; }
     75% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; }
   }
+
+  .controls { justify-content: center; flex-wrap: wrap; }
+  .controls button { width: 56px; height: 56px; padding: 0; border-radius: 50%; }
+  .controls svg { width: 26px; height: 26px; }
+
+  #messages { height: 220px; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+  #messages p { margin: 0 0 6px; }
+  #messages b { color: var(--accent); }
+  #messages .mine b { color: var(--ok); }
+  #messages .system { color: var(--muted); font-size: .85rem; }
+
+  .avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+            background: var(--accent); color: #fff; font-weight: 700; text-transform: uppercase; }
+  .dot { color: var(--muted); font-size: .85rem; }
+  .dot.online { color: var(--ok); }
+  .friend button { min-height: 44px; padding: 8px 14px; }
+
+  .themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .themes button { flex-direction: column; padding: 12px 4px; border: 2px solid transparent; font-size: .9rem; }
+  .themes button[aria-pressed="true"] { border-color: var(--accent); }
+  .themes span { font-size: 26px; }
+
+  nav {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 5;
+    bottom: calc(10px + env(safe-area-inset-bottom)); width: min(440px, calc(100% - 20px));
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 24px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+  }
+  nav button { flex-direction: column; gap: 2px; min-height: 52px; padding: 4px; font-size: .75rem; background: none; color: var(--muted); }
+  nav button[aria-current="page"] { background: var(--soft); color: var(--accent); }
+
+  #banner { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 10px; right: 10px; z-index: 8;
+            max-width: 440px; margin: 0 auto; }
   #splash {
     position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; overflow: auto;
     align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center;
-    background: #ffc2da;
+    background: var(--bg) var(--wall);
   }
-  #splash img { width: min(60vw, 260px); border-radius: 48px; border: 6px solid #fff; }
-  #splash button { min-width: 220px; font-size: 1.15rem; }
-
-  @media (max-width: 600px) {
-    main { padding-left: 10px; padding-right: 10px; }
-    .controls > button { flex: 1 1 calc(50% - 8px); }
-    #videos.many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
+  #splash img { width: min(46vw, 200px); border-radius: 44px; }
+  #loginForm { display: grid; gap: 10px; width: min(320px, 100%); }
+  @media (max-width: 600px) { #videos.many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
 <div id="splash" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
-  <img src="icon-512.png" alt="Свинка">
-  <h1 id="splashTitle">Хрю! Добро пожаловать в OXK 🐷</h1>
-  <button id="continueBtn" class="primary">Продолжить 🐽</button>
+  <img src="icon-512.png" alt="OXK">
+  <h1 id="splashTitle">Добро пожаловать в OXK</h1>
+  <form id="loginForm">
+    <input type="text" id="loginInput" maxlength="20" autocomplete="username" autocapitalize="none"
+           spellcheck="false" placeholder="Придумайте логин" aria-label="Логин">
+    <p class="hint" id="loginHint">Латиница, цифры и _ (от 3 до 20). Сохранится на этом устройстве.</p>
+    <button class="primary">Продолжить</button>
+  </form>
 </div>
+
+<div id="banner" class="panel" role="alert" hidden>
+  <strong id="bannerText"></strong>
+  <div class="row"><button id="bannerNo" class="grow">Не сейчас</button><button id="bannerYes" class="grow primary">Принять</button></div>
+</div>
+
 <main inert>
   <header class="row head">
-    <img src="icon-192.png" alt="" width="36" height="36">
-    <h1>🐷 OXK 🐷</h1>
-    <button id="installBtn" hidden>Установить приложение</button>
+    <img src="icon-192.png" alt="" width="40" height="40">
+    <h1 class="grow">OXK <span class="pig-only">🐷</span></h1>
+    <button id="installBtn" hidden>Установить</button>
   </header>
-  <p class="hint" id="iosHint" hidden>Чтобы установить на iPhone/iPad: в Safari нажмите «Поделиться» → «На экран „Домой“».</p>
 
-  <section class="panel">
-    <div class="row">
-      <input type="text" id="nameInput" maxlength="24" autocomplete="nickname" placeholder="🐷 Ваш свинский ник" aria-label="Ваше имя">
-    </div>
-    <div class="row controls">
-      <input type="text" id="roomInput" maxlength="300" autocomplete="off" autocapitalize="characters"
-             spellcheck="false" placeholder="Код или ссылка (пусто — создадим)" aria-label="Код комнаты">
-      <button id="createBtn" class="primary">🐽 Создать комнату</button>
-      <button id="joinBtn">🐷 Войти</button>
-    </div>
-    <div class="row controls">
-      <button id="audioOnlyBtn" aria-pressed="false">Режим только аудио</button>
-      <button id="copyBtn" disabled>Скопировать ссылку-приглашение</button>
-    </div>
-    <p class="hint">До 6 участников. Режим «только аудио» выбирается до звонка: ваша камера не запрашивается.</p>
-  </section>
+  <div class="page" id="page-call">
+    <p class="hint" id="iosHint" hidden>Установка на iPhone: в Safari «Поделиться» → «На экран „Домой“».</p>
+    <section class="panel" id="setup">
+      <h2>Новая встреча</h2>
+      <label class="setting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4"/></svg><span class="grow">Камера</span><input type="checkbox" class="switch" id="camSwitch" checked></label>
+      <label class="setting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span class="grow">Микрофон</span><input type="checkbox" class="switch" id="micSwitch" checked></label>
+      <button id="createBtn" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Создать встречу</button>
+      <div class="row">
+        <input type="text" id="roomInput" maxlength="300" autocomplete="off" autocapitalize="characters"
+               spellcheck="false" placeholder="Код или ссылка" aria-label="Код комнаты">
+        <button id="joinBtn">Войти</button>
+      </div>
+    </section>
 
-  <div id="status" role="status" aria-live="polite">Создайте комнату или введите код и нажмите «Войти».</div>
+    <div id="status" role="status" aria-live="polite">Создайте встречу или войдите по коду.</div>
 
-  <section id="videos">
-    <figure class="tile">
-      <video id="localVideo" autoplay muted playsinline></video>
-      <div class="placeholder" id="localPlaceholder">Камера выключена</div>
-      <figcaption id="localCaption">🐷 Вы</figcaption>
-    </figure>
-  </section>
+    <section id="videos" hidden>
+      <figure class="tile">
+        <video id="localVideo" autoplay muted playsinline></video>
+        <div class="placeholder" id="localPlaceholder">Камера выключена</div>
+        <figcaption id="localCaption">Вы</figcaption>
+      </figure>
+    </section>
+    <button id="unmuteBtn" class="primary" hidden>Включить звук</button>
 
-  <button id="unmuteBtn" class="primary" hidden>Включить звук</button>
+    <section class="row controls" id="controls" hidden>
+      <button id="micBtn" aria-label="Микрофон"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
+      <button id="camBtn" aria-label="Камера"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4"/></svg></button>
+      <button id="copyBtn" aria-label="Скопировать ссылку-приглашение" title="Скопировать ссылку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></button>
+      <button id="pipBtn" aria-label="Окно поверх других" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="12" y="12" width="7" height="5"/></svg></button>
+      <button id="resetBtn" class="danger" aria-label="Выйти из звонка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c5-6 13-6 18 0l-2 3-4-1v-3a10 10 0 0 0-6 0v3l-4 1z"/></svg></button>
+    </section>
 
-  <section class="row controls">
-    <button id="micBtn" disabled>Микрофон: вкл</button>
-    <button id="camBtn" disabled>Камера: вкл</button>
-    <button id="pipBtn" hidden>Окно поверх других</button>
-    <button id="resetBtn">Очистить</button>
-  </section>
+    <section class="panel" id="chat" hidden>
+      <h2>Чат</h2>
+      <div id="messages" role="log" aria-live="polite"></div>
+      <form class="row" id="chatForm">
+        <input type="text" id="chatInput" maxlength="1000" autocomplete="off" enterkeyhint="send"
+               placeholder="Сообщение" aria-label="Сообщение" disabled>
+        <button id="sendBtn" class="primary" aria-label="Отправить" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-7z"/></svg></button>
+      </form>
+    </section>
+  </div>
 
-  <section class="panel">
-    <h2>🐷 Свинский чат</h2>
-    <div id="messages" role="log" aria-live="polite"></div>
-    <form class="row" id="chatForm">
-      <input type="text" id="chatInput" maxlength="1000" autocomplete="off" enterkeyhint="send"
-             placeholder="Сообщение" aria-label="Сообщение" disabled>
-      <button id="sendBtn" class="primary" disabled>Отправить</button>
-    </form>
-  </section>
+  <div class="page" id="page-friends" hidden>
+    <section class="panel">
+      <h2>Добавить друга</h2>
+      <form class="row" id="friendForm">
+        <input type="text" id="friendInput" maxlength="20" autocomplete="off" autocapitalize="none"
+               spellcheck="false" placeholder="Логин друга" aria-label="Логин друга">
+        <button class="primary" aria-label="Добавить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      </form>
+      <p class="hint" id="friendHint">Друг виден в сети, пока у него открыт OXK.</p>
+    </section>
+    <section class="panel"><h2>Друзья</h2><div class="page" id="friendList"></div></section>
+  </div>
+
+  <div class="page" id="page-settings" hidden>
+    <section class="panel">
+      <h2>Тема</h2>
+      <div class="themes">
+        <button data-set-theme="light"><span>☀️</span>Светлая</button>
+        <button data-set-theme="dark"><span>🌙</span>Тёмная</button>
+        <button data-set-theme="pig"><span>🐷</span>Свинки</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Профиль</h2>
+      <div class="row"><div class="avatar" id="myAvatar"></div><strong class="grow" id="myLogin"></strong>
+        <button id="copyLoginBtn">Копировать</button></div>
+      <p class="hint" id="userState"></p>
+      <button id="logoutBtn">Сменить логин</button>
+    </section>
+  </div>
 </main>
+
+<nav>
+  <button data-page="call" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4"/></svg>Звонок</button>
+  <button data-page="friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a7 7 0 0 1 4 7"/></svg>Друзья</button>
+  <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Настройки</button>
+</nav>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
 <script>
@@ -225,14 +321,14 @@ const RECOVERY_TIMEOUT_MS = 30000;
 
 const $ = (id) => document.getElementById(id);
 const ui = {
-  name: $('nameInput'), room: $('roomInput'), create: $('createBtn'), join: $('joinBtn'), copy: $('copyBtn'),
-  audioOnly: $('audioOnlyBtn'), mic: $('micBtn'), cam: $('camBtn'), reset: $('resetBtn'), pip: $('pipBtn'),
+  room: $('roomInput'), create: $('createBtn'), join: $('joinBtn'), copy: $('copyBtn'),
+  camSwitch: $('camSwitch'), micSwitch: $('micSwitch'), mic: $('micBtn'), cam: $('camBtn'), reset: $('resetBtn'), pip: $('pipBtn'),
   status: $('status'), videos: $('videos'), localVideo: $('localVideo'),
   localPlaceholder: $('localPlaceholder'), unmute: $('unmuteBtn'),
   messages: $('messages'), chatForm: $('chatForm'), chatInput: $('chatInput'), send: $('sendBtn')
 };
 
-let audioOnly = false;
+let login = '';
 let session = null; // всё, что относится к текущей комнате; null — мы нигде
 
 /* ================= Интерфейс ================= */
@@ -244,9 +340,11 @@ function setStatus(text, type = 'idle') {
 
 const track = (kind) => session?.stream?.getTracks().find((t) => t.kind === kind);
 const links = () => [...(session?.links.values() ?? [])];
-const myName = () => ui.name.value.trim() || 'Свинка';
+const myName = () => login || 'гость';
+const pigTheme = () => document.documentElement.dataset.theme === 'pig';
+const mark = () => (pigTheme() ? '🐷 ' : '');
 const cleanName = (value) => String(value ?? '').trim().slice(0, 24) || 'Свинка';
-const pigName = (link) => `🐷 ${link.name}`;
+const pigName = (link) => mark() + link.name;
 
 function updateControls() {
   const busy = Boolean(session);
@@ -254,23 +352,18 @@ function updateControls() {
   const cam = track('video');
   const canChat = links().some((l) => l.conn.open);
 
-  ui.create.disabled = ui.join.disabled = ui.audioOnly.disabled = busy;
-  ui.room.disabled = ui.name.disabled = busy;
-  ui.copy.disabled = !normalizeCode(ui.room.value);
+  $('setup').hidden = busy;
+  ['videos', 'controls', 'chat'].forEach((id) => { $(id).hidden = !busy; });
+  ui.create.disabled = ui.join.disabled = busy;
   ui.chatInput.disabled = ui.send.disabled = !canChat;
+  $('localCaption').textContent = `${mark()}${myName()} (вы)`;
 
-  ui.reset.textContent = busy ? '🚪 Выйти из звонка' : 'Очистить';
-  ui.reset.classList.toggle('off', busy);
-  $('localCaption').textContent = `🐷 ${myName()} (вы)`;
   ui.mic.disabled = !mic;
   ui.cam.disabled = !cam;
-  ui.mic.textContent = `Микрофон: ${mic && !mic.enabled ? 'выкл' : 'вкл'}`;
-  ui.cam.textContent = `Камера: ${busy && session.stream && !cam?.enabled ? 'выкл' : 'вкл'}`;
   ui.mic.classList.toggle('off', Boolean(mic && !mic.enabled));
-  ui.cam.classList.toggle('off', Boolean(cam && !cam.enabled));
-
-  ui.audioOnly.classList.toggle('active', audioOnly);
-  ui.audioOnly.setAttribute('aria-pressed', String(audioOnly));
+  ui.cam.classList.toggle('off', Boolean(busy && session.stream && !cam?.enabled));
+  ui.mic.setAttribute('aria-pressed', String(Boolean(mic?.enabled)));
+  ui.cam.setAttribute('aria-pressed', String(Boolean(cam?.enabled)));
   ui.localPlaceholder.hidden = Boolean(cam?.enabled);
 }
 
@@ -283,11 +376,11 @@ function refreshStatus(s) {
 
   if (connected) {
     const pending = all.length - connected;
-    setStatus(`Соединено. Свинок в комнате: ${connected + 1}${pending ? `, подключаются: ${pending}` : ''}.${note}`, 'ok');
+    setStatus(`Соединено. Участников: ${connected + 1}${pending ? `, подключаются: ${pending}` : ''}.${note}`, 'ok');
   } else if (all.length || s.retries.size) {
     setStatus('Подключаемся к участникам…', 'wait');
   } else {
-    setStatus(`Вы в комнате ${s.code}. Отправьте приглашение и ждите свинок.${note}`, 'wait');
+    setStatus(`Вы в комнате ${s.code}. Отправьте приглашение и ждите участников.${note}`, 'wait');
   }
 }
 
@@ -301,7 +394,7 @@ function createTile(link) {
   video.playsInline = true;
   const placeholder = document.createElement('div');
   placeholder.className = 'placeholder';
-  placeholder.textContent = '🐷 Подключается…';
+  placeholder.textContent = 'Подключается…';
   const caption = document.createElement('figcaption');
   const react = document.createElement('button');
   react.type = 'button';
@@ -322,7 +415,7 @@ function updateTile(link) {
   const stream = link.video.srcObject;
   const hasVideo = Boolean(stream?.getVideoTracks().length) && link.state?.cam !== false;
   link.placeholder.hidden = hasVideo;
-  if (stream) link.placeholder.textContent = '🐷 Без видео';
+  if (stream) link.placeholder.textContent = 'Без видео';
   link.caption.textContent = pigName(link) + (link.state?.mic === false ? ' (микрофон выкл)' : '');
   ui.videos.classList.toggle('many', ui.videos.children.length > 2);
 }
@@ -398,7 +491,7 @@ function sendChat(event) {
   const text = ui.chatInput.value.trim();
   if (!text || !links().some((l) => l.conn.open)) return;
   broadcast({ type: 'chat', text });
-  addMessage(`🐷 ${myName()}`, text, 'mine');
+  addMessage(mark() + myName(), text, 'mine');
   ui.chatInput.value = '';
 }
 
@@ -429,8 +522,7 @@ async function copyInvite() {
   const link = inviteLink(code);
   try {
     await navigator.clipboard.writeText(link);
-    ui.copy.textContent = 'Ссылка скопирована ✓';
-    setTimeout(() => { ui.copy.textContent = 'Скопировать ссылку-приглашение'; }, 2000);
+    setStatus('Ссылка-приглашение скопирована ✓', 'ok');
   } catch {
     prompt('Скопируйте ссылку вручную:', link);
   }
@@ -500,7 +592,6 @@ async function start(isHost) {
   const generated = !code;
   if (generated) code = generateCode();
   ui.room.value = code;
-  try { localStorage.setItem('oxk-name', ui.name.value.trim()); } catch { /* хранилище недоступно */ }
 
   const s = session = {
     creator: isHost, entering: !isHost, code, generated, stream: null, peer: null, door: null,
@@ -512,7 +603,7 @@ async function start(isHost) {
 
   let stream;
   try {
-    stream = await getMedia(!audioOnly);
+    stream = await getMedia(ui.camSwitch.checked);
   } catch (error) {
     if (session === s) fail(mediaErrorText(error));
     return;
@@ -521,7 +612,8 @@ async function start(isHost) {
   if (session !== s) return stream.getTracks().forEach((t) => t.stop());
 
   s.stream = stream;
-  s.noCamera = !audioOnly && !stream.getVideoTracks().length;
+  s.noCamera = ui.camSwitch.checked && !stream.getVideoTracks().length;
+  stream.getAudioTracks().forEach((t) => { t.enabled = ui.micSwitch.checked; });
   ui.localVideo.srcObject = stream;
   stream.getTracks().forEach((t) => watchTrack(s, t));
   updateControls();
@@ -606,6 +698,8 @@ function openDoor(s) {
   door.on('open', () => {
     if (!current()) return;
     s.opened = true;
+    s.pendingInvite?.();
+    s.pendingInvite = null;
     broadcast(stateMessage());
     refreshStatus(s);
   });
@@ -674,7 +768,7 @@ function connectTo(s, id, name, attempt) {
 function retryLater(s, id, name, attempt) {
   if (attempt >= MAX_RETRIES) {
     s.retries.delete(id);
-    systemMessage(`🐷 ${name}: переподключиться не удалось`);
+    systemMessage(`${mark()}${name}: переподключиться не удалось`);
     return;
   }
   clearTimeout(s.retries.get(id));
@@ -817,7 +911,7 @@ function dropPeer(s, link, reason, retry = true) {
   if (session !== s || s.links.get(link.id) !== link) return;
   const { id, name, outgoing, attempts } = link;
   removeLink(s, link);
-  if (!retry || !attempts) systemMessage(`🐷 ${name}: ${reason}`);
+  if (!retry || !attempts) systemMessage(`${mark()}${name}: ${reason}`);
   if (retry && outgoing) retryLater(s, id, name, attempts);
   if (!links().length) releaseAwake();
   updateControls();
@@ -867,11 +961,8 @@ function leave() {
   broadcast({ type: 'bye' });
   teardown(200);
   ui.messages.replaceChildren();
-  if (!wasInCall) ui.room.value = '';
   updateControls();
-  setStatus(wasInCall
-    ? 'Вы вышли из звонка 🐷 Остальные продолжают. Чтобы вернуться, нажмите «Войти».'
-    : 'Создайте комнату или введите код.');
+  if (wasInCall) setStatus('Вы вышли из звонка. Остальные продолжают. Вернуться можно по тому же коду.');
 }
 
 /* ================= Фоновый режим ================= */
@@ -987,28 +1078,270 @@ const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
 const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 $('iosHint').hidden = !isIos || Boolean(installed);
 
+/* ================= Логин, друзья, приглашения ================= */
+
+// Без своего сервера логин — это ID на сервере PeerJS: он занят, только пока владелец в сети.
+const USER_PREFIX = 'oxk-user-v1-';
+const LOGIN_RE = /^(?=.{3,20}$)[a-z0-9]+(?:_[a-z0-9]+)*$/;
+
+const load = (key, fallback) => {
+  try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+};
+const save = (key, value) => {
+  try { localStorage.setItem(key, value); } catch { /* хранилище недоступно */ }
+};
+
+let friends = [];
+try { friends = JSON.parse(load('oxk-friends', '[]')).filter((f) => LOGIN_RE.test(f)); } catch { friends = []; }
+
+const online = new Set();
+const pinging = new Set();
+const dismissed = new Set();
+let userPeer = null;
+let bannerAction = null;
+
+function startUser() {
+  if (typeof Peer === 'undefined') {
+    $('userState').textContent = 'PeerJS не загрузился: проверьте интернет и перезапустите приложение.';
+    return;
+  }
+  userPeer?.destroy();
+  const peer = userPeer = new Peer(USER_PREFIX + login, PEER_OPTIONS);
+  $('userState').textContent = 'Подключаемся…';
+
+  peer.on('open', () => {
+    if (peer !== userPeer) return;
+    $('userState').textContent = 'Вы в сети: друзья могут вас позвать.';
+    pingFriends();
+  });
+  peer.on('connection', (conn) => {
+    // Логин отправителя берём из ID, который проверил сервер, а не из текста сообщения.
+    const from = conn.peer.startsWith(USER_PREFIX) ? conn.peer.slice(USER_PREFIX.length) : '';
+    if (peer !== userPeer || !LOGIN_RE.test(from)) return conn.close();
+    conn.on('data', (msg) => onUserMessage(from, msg));
+  });
+  peer.on('disconnected', () => setTimeout(() => {
+    if (peer === userPeer && !peer.destroyed && peer.disconnected) peer.reconnect();
+  }, 3000));
+  peer.on('error', (error) => {
+    if (peer !== userPeer) return;
+    if (error.type === 'peer-unavailable') return;
+    if (error.type === 'unavailable-id') {
+      $('userState').textContent = 'Этот логин сейчас занят (другим человеком или вашей второй вкладкой).';
+    }
+    if (!peer.open) setTimeout(() => { if (peer === userPeer) startUser(); }, 10000);
+  });
+}
+
+/** Открывает короткое соединение с пользователем и отправляет сообщение. */
+function sendToUser(name, message, onResult = () => {}) {
+  if (!userPeer?.open) return onResult(false);
+  const conn = userPeer.connect(USER_PREFIX + name, { reliable: true });
+  if (!conn) return onResult(false);
+  let done = false;
+  const finish = (ok) => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    onResult(ok);
+    setTimeout(() => conn.close(), 1500);
+  };
+  const timer = setTimeout(() => finish(false), 8000);
+  conn.on('open', () => { conn.send(message); finish(true); });
+  conn.on('error', () => finish(false));
+}
+
+function pingFriends() {
+  if (document.hidden) return;
+  friends.forEach((name) => {
+    if (pinging.has(name) || !userPeer?.open) return;
+    pinging.add(name);
+    sendToUser(name, { type: 'hello' }, (ok) => {
+      pinging.delete(name);
+      if (ok) online.add(name);
+      else online.delete(name);
+      renderFriends();
+    });
+  });
+}
+
+function onUserMessage(from, msg) {
+  const known = friends.includes(from);
+  if (known) { online.add(from); renderFriends(); }
+
+  if (msg?.type === 'hello' && !known && !dismissed.has(from) && !bannerAction) {
+    showBanner(`${from} добавил вас в друзья`, () => addFriend(from), () => dismissed.add(from));
+  } else if (msg?.type === 'invite' && !dismissed.has(from)) {
+    const code = normalizeCode(String(msg.room ?? ''));
+    if (!code) return;
+    const who = known ? from : `${from} (не в друзьях)`;
+    showBanner(`${who} зовёт вас на встречу`, () => {
+      if (session) leave();
+      showPage('call');
+      ui.room.value = code;
+      // Даём прежнему соединению закрыться перед новым входом.
+      setTimeout(() => start(false), 300);
+    });
+  }
+}
+
+function showBanner(text, yes, no = () => {}) {
+  $('bannerText').textContent = text;
+  $('banner').hidden = false;
+  bannerAction = { yes, no };
+}
+
+function answerBanner(key) {
+  const action = bannerAction;
+  bannerAction = null;
+  $('banner').hidden = true;
+  action?.[key]();
+}
+
+function saveFriends() {
+  save('oxk-friends', JSON.stringify(friends));
+  renderFriends();
+}
+
+function addFriend(name) {
+  if (!friends.includes(name)) friends.push(name);
+  saveFriends();
+  pingFriends();
+}
+
+function renderFriends() {
+  const list = $('friendList');
+  list.replaceChildren();
+  if (!friends.length) {
+    const empty = document.createElement('p');
+    empty.className = 'hint';
+    empty.textContent = 'Пока никого. Добавьте друга по логину.';
+    return list.append(empty);
+  }
+  [...friends].sort((a, b) => online.has(b) - online.has(a) || a.localeCompare(b)).forEach((name) => {
+    const row = document.createElement('div');
+    row.className = 'row friend';
+    row.innerHTML = '<div class="avatar"></div><div class="grow"><strong></strong><div class="dot"></div></div>'
+      + '<button class="primary">Позвать</button><button aria-label="Удалить из друзей">✕</button>';
+    row.querySelector('.avatar').textContent = name[0];
+    row.querySelector('strong').textContent = mark() + name;
+    const dot = row.querySelector('.dot');
+    dot.textContent = online.has(name) ? '● в сети' : '○ не в сети';
+    dot.classList.toggle('online', online.has(name));
+    const [call, remove] = row.querySelectorAll('button');
+    call.disabled = !online.has(name);
+    call.addEventListener('click', () => inviteFriend(name));
+    remove.addEventListener('click', () => {
+      if (!confirm(`Удалить ${name} из друзей?`)) return;
+      friends = friends.filter((f) => f !== name);
+      saveFriends();
+    });
+    list.append(row);
+  });
+}
+
+/** Зовёт друга в текущую встречу, а если её нет — сначала создаёт. */
+async function inviteFriend(name) {
+  showPage('call');
+  const send = () => sendToUser(name, { type: 'invite', room: session.code }, (ok) => {
+    systemMessage(ok ? `Приглашение отправлено: ${name}` : `Не удалось позвать: ${name} не в сети`);
+  });
+  if (session?.opened || (session && !session.creator && !session.entering)) return send();
+  if (!session) {
+    ui.room.value = '';
+    await start(true);
+  }
+  if (session) session.pendingInvite = send;
+}
+
+/* ================= Страницы, темы, вход ================= */
+
+function showPage(page) {
+  document.querySelectorAll('nav button').forEach((b) => {
+    if (b.dataset.page === page) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+    $(`page-${b.dataset.page}`).hidden = b.dataset.page !== page;
+  });
+  if (page === 'friends') pingFriends();
+}
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  save('oxk-theme', theme);
+  document.querySelector('meta[name="theme-color"]').content =
+    { light: '#f3f4f8', dark: '#0d0f14', pig: '#ffc2da' }[theme];
+  document.querySelectorAll('[data-set-theme]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.setTheme === theme));
+  });
+  links().forEach(updateTile);
+  renderFriends();
+  updateControls();
+}
+
+function enterApp(name) {
+  login = name;
+  save('oxk-login', name);
+  $('myLogin').textContent = name;
+  $('myAvatar').textContent = name[0];
+  $('splash').hidden = true;
+  document.querySelector('main').inert = false;
+  updateControls();
+  startUser();
+}
+
+$('loginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('loginInput').value.trim().toLowerCase();
+  if (!LOGIN_RE.test(name)) {
+    $('loginHint').textContent = 'Нужно 3–20 символов: латиница, цифры, одиночный _ внутри.';
+    return;
+  }
+  enterApp(name);
+});
+$('logoutBtn').addEventListener('click', () => {
+  if (session) leave();
+  userPeer?.destroy();
+  userPeer = null;
+  online.clear();
+  $('loginInput').value = login;
+  $('splash').hidden = false;
+  document.querySelector('main').inert = true;
+});
+$('friendForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('friendInput').value.trim().toLowerCase();
+  const hint = $('friendHint');
+  if (!LOGIN_RE.test(name)) hint.textContent = 'Проверьте логин: латиница, цифры и _.';
+  else if (name === login) hint.textContent = 'Это ваш собственный логин.';
+  else {
+    addFriend(name);
+    $('friendInput').value = '';
+    hint.textContent = `${name} добавлен.`;
+  }
+});
+$('copyLoginBtn').addEventListener('click', () => {
+  navigator.clipboard.writeText(login).then(
+    () => { $('userState').textContent = 'Логин скопирован ✓'; },
+    () => prompt('Ваш логин:', login));
+});
+$('bannerYes').addEventListener('click', () => answerBanner('yes'));
+$('bannerNo').addEventListener('click', () => answerBanner('no'));
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => showPage(b.dataset.page)));
+document.querySelectorAll('[data-set-theme]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.setTheme)));
+setInterval(pingFriends, 30000);
+
 /* ================= События ================= */
 
 ui.create.addEventListener('click', () => start(true));
 ui.join.addEventListener('click', () => start(false));
 ui.reset.addEventListener('click', leave);
-ui.name.addEventListener('input', updateControls);
 window.addEventListener('online', reconnectSignaling);
-$('continueBtn').addEventListener('click', () => {
-  $('splash').hidden = true;
-  document.querySelector('main').inert = false;
-});
 ui.copy.addEventListener('click', copyInvite);
 ui.mic.addEventListener('click', () => toggleTrack('audio'));
 ui.cam.addEventListener('click', () => toggleTrack('video'));
 ui.pip.addEventListener('click', togglePip);
 ui.unmute.addEventListener('click', playRemote);
 ui.chatForm.addEventListener('submit', sendChat);
-ui.audioOnly.addEventListener('click', () => {
-  audioOnly = !audioOnly;
-  ui.localPlaceholder.textContent = audioOnly ? 'Только аудио' : 'Камера выключена';
-  updateControls();
-});
 ui.room.addEventListener('input', () => {
   const code = ui.room.value.match(/[?&]room=([A-Za-z0-9-]+)/i)?.[1];
   if (code) ui.room.value = code.toUpperCase();
@@ -1022,15 +1355,21 @@ window.addEventListener('pagehide', (e) => {
   if (e.persisted) return; // страница лишь заморожена и может вернуться
   broadcast({ type: 'bye' });
   teardown();
+  userPeer?.destroy();
+});
+window.addEventListener('pageshow', () => {
+  if (login && userPeer?.destroyed && $('splash').hidden) startUser();
 });
 
 /* ================= Старт ================= */
 
-try { ui.name.value = localStorage.getItem('oxk-name') || ''; } catch { /* хранилище недоступно */ }
+setTheme(document.documentElement.dataset.theme);
+const savedLogin = load('oxk-login', '');
+if (LOGIN_RE.test(savedLogin)) enterApp(savedLogin); // вход один раз: дальше сразу в приложение
 const invited = new URLSearchParams(location.search).get('room');
 if (invited) {
   ui.room.value = invited.trim().toUpperCase().slice(0, 32);
-  setStatus('Вас пригласили в комнату. Впишите имя и нажмите «Войти».');
+  setStatus('Вас пригласили на встречу. Нажмите «Войти».');
 }
 updateControls();
 </script>
