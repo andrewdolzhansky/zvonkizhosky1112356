@@ -159,6 +159,7 @@
   nav button { flex-direction: column; gap: 2px; min-height: 52px; padding: 4px; font-size: .75rem; background: none; color: var(--muted); }
   nav button[aria-current="page"] { background: var(--soft); color: var(--accent); }
 
+  #adminNotice { padding: 12px 16px; border-radius: 14px; background: var(--warn); color: #1d1300; font-weight: 700; }
   #banner { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 10px; right: 10px; z-index: 8;
             max-width: 440px; margin: 0 auto; }
   #splash {
@@ -201,6 +202,7 @@
       <h2>Новая встреча</h2>
       <label class="setting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4"/></svg><span class="grow">Камера</span><input type="checkbox" class="switch" id="camSwitch" checked></label>
       <label class="setting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span class="grow">Микрофон</span><input type="checkbox" class="switch" id="micSwitch" checked></label>
+      <p class="hint">Админ OXK видит активные встречи и может подключиться. Участники увидят это.</p>
       <button id="createBtn" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Создать встречу</button>
       <div class="row">
         <input type="text" id="roomInput" maxlength="300" autocomplete="off" autocapitalize="characters"
@@ -211,6 +213,7 @@
 
     <div id="status" role="status" aria-live="polite">Создайте встречу или войдите по коду.</div>
 
+    <div id="adminNotice" role="alert" hidden></div>
     <section id="videos" hidden>
       <figure class="tile">
         <video id="localVideo" autoplay muted playsinline></video>
@@ -267,6 +270,20 @@
         <button id="copyLoginBtn">Копировать</button></div>
       <p class="hint" id="userState"></p>
       <button id="logoutBtn">Сменить логин</button>
+    </section>
+    <section class="panel">
+      <h2>Админ</h2>
+      <form class="row" id="adminForm">
+        <input type="text" id="adminInput" maxlength="64" autocomplete="off" autocapitalize="none"
+               spellcheck="false" placeholder="Секретный код" aria-label="Секретный код админа">
+        <button class="primary">Войти</button>
+      </form>
+      <p class="hint" id="adminHint"></p>
+      <div class="page" id="adminPanel" hidden>
+        <button id="scanBtn" class="primary">Обновить список звонков</button>
+        <div class="page" id="callList"></div>
+        <button id="adminExitBtn">Выйти из режима админа</button>
+      </div>
     </section>
   </div>
 </main>
@@ -341,10 +358,12 @@ function setStatus(text, type = 'idle') {
 const track = (kind) => session?.stream?.getTracks().find((t) => t.kind === kind);
 const links = () => [...(session?.links.values() ?? [])];
 const myName = () => login || 'гость';
+let adminCode = ''; // непустой — это устройство в режиме админа
 const pigTheme = () => document.documentElement.dataset.theme === 'pig';
 const mark = () => (pigTheme() ? '🐷 ' : '');
 const cleanName = (value) => String(value ?? '').trim().slice(0, 24) || 'Свинка';
-const pigName = (link) => mark() + link.name;
+const pigName = (link) => (link.admin ? '👑 ' : mark()) + link.name;
+const myMeta = () => ({ name: myName(), admin: Boolean(adminCode) });
 
 function updateControls() {
   const busy = Boolean(session);
@@ -356,7 +375,8 @@ function updateControls() {
   ['videos', 'controls', 'chat'].forEach((id) => { $(id).hidden = !busy; });
   ui.create.disabled = ui.join.disabled = busy;
   ui.chatInput.disabled = ui.send.disabled = !canChat;
-  $('localCaption').textContent = `${mark()}${myName()} (вы)`;
+  $('localCaption').textContent = `${adminCode ? '👑 ' : mark()}${myName()} (вы)`;
+  updateAdminNotice();
 
   ui.mic.disabled = !mic;
   ui.cam.disabled = !cam;
@@ -566,6 +586,7 @@ function toggleTrack(kind) {
 
 const stateMessage = () => ({
   type: 'state',
+  admin: Boolean(adminCode),
   door: Boolean(session?.door?.open),
   mic: Boolean(track('audio')?.enabled),
   cam: Boolean(track('video')?.enabled)
@@ -674,7 +695,7 @@ function reconnectSignaling() {
 /** Новичок спрашивает у «входа», кто в комнате, и сам соединяется с каждым. */
 function enterRoom(s) {
   setStatus('Ищем комнату…', 'wait');
-  const conn = s.peer.connect(ID_PREFIX + s.code, { reliable: true, metadata: { name: myName() } });
+  const conn = s.peer.connect(ID_PREFIX + s.code, { reliable: true, metadata: myMeta() });
   s.entryTimer = setTimeout(() => {
     if (session === s && s.entering) fail('Не удалось войти в комнату. Возможно, нужен TURN-сервер.');
   }, CONNECT_TIMEOUT_MS);
@@ -698,6 +719,7 @@ function openDoor(s) {
   door.on('open', () => {
     if (!current()) return;
     s.opened = true;
+    if (!s.slot) openSlot(s, Math.floor(Math.random() * LIVE_SLOTS), 0);
     s.pendingInvite?.();
     s.pendingInvite = null;
     broadcast(stateMessage());
@@ -733,6 +755,8 @@ function openDoor(s) {
     if (!firstTime && door.open) return;
     s.door = null;
     door.destroy();
+    s.slot?.destroy();
+    s.slot = null;
     if (!firstTime) return scheduleDoor(s, 5000);
     if (error.type !== 'unavailable-id') return fail(`Нет связи с сервером: ${error.message || error.type}`);
     if (!s.generated) return fail('Этот код комнаты уже занят. Нажмите «Войти» или укажите другой.');
@@ -748,7 +772,9 @@ function scheduleDoor(s, delay = 1500) {
   s.doorTimer = setTimeout(() => {
     if (session !== s || s.door || s.entering) return;
     if (links().some((l) => l.state?.door)) return;
-    const ids = [s.peer.id, ...links().filter((l) => l.connected).map((l) => l.id)].sort();
+    // Админ-гость не держит комнату, пока в ней есть обычные участники.
+    if (adminCode && links().some((l) => !l.admin)) return scheduleDoor(s, 5000);
+    const ids = [s.peer.id, ...links().filter((l) => l.connected && !l.admin).map((l) => l.id)].sort();
     if (ids[0] === s.peer.id) openDoor(s);
     else scheduleDoor(s, 5000);
   }, delay);
@@ -760,7 +786,7 @@ function scheduleDoor(s, delay = 1500) {
 function connectTo(s, id, name, attempt) {
   if (session !== s || s.links.has(id)) return;
   reconnectSignaling();
-  const conn = s.peer.disconnected ? null : s.peer.connect(id, { reliable: true, metadata: { name: myName() } });
+  const conn = s.peer.disconnected ? null : s.peer.connect(id, { reliable: true, metadata: myMeta() });
   if (conn) addLink(s, conn, true, name, attempt);
   else retryLater(s, id, name, attempt);
 }
@@ -788,11 +814,13 @@ function addLink(s, conn, outgoing, name, attempts = 0) {
   if (old) removeLink(s, old);
 
   const link = {
-    id, conn, outgoing, attempts, call: null, connected: false, state: null, name: cleanName(name)
+    id, conn, outgoing, attempts, call: null, connected: false, state: null, name: cleanName(name),
+    admin: false
   };
   s.links.set(id, link);
   s.admitted.delete(id);
   createTile(link);
+  if (conn.metadata?.admin && !outgoing) markAdmin(link);
   link.connectTimer = setTimeout(() => {
     if (!link.connected) dropPeer(s, link, 'не удалось соединиться');
   }, CONNECT_TIMEOUT_MS);
@@ -815,6 +843,7 @@ function addLink(s, conn, outgoing, name, attempts = 0) {
         break;
       case 'state':
         link.state = msg;
+        if (msg.admin) markAdmin(link);
         updateTile(link);
         break;
       case 'react':
@@ -902,6 +931,7 @@ function removeLink(s, link) {
   link.conn.close();
   link.video.srcObject = null;
   link.figure.remove();
+  updateAdminNotice();
   ui.videos.classList.toggle('many', ui.videos.children.length > 2);
   updatePipButton();
 }
@@ -929,6 +959,7 @@ function teardown(delayDestroy = 0) {
   const all = [...s.links.values()];
   const close = () => {
     all.forEach((l) => removeLink(s, l));
+    s.slot?.destroy();
     s.door?.destroy();
     s.peer?.destroy();
   };
@@ -1330,6 +1361,150 @@ document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click
 document.querySelectorAll('[data-set-theme]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.setTheme)));
 setInterval(pingFriends, 30000);
 
+/* ================= Админ ================= */
+
+// Это не настоящая защита: сервера нет, а короткий код можно подобрать по хешу.
+// Чтобы сменить код, замените строку на SHA-256 нового кода.
+const ADMIN_HASH = '329fa9f873722f7d380080808352a20d6953afa287fe5dab6757ba0f09caca5a';
+const LIVE_PREFIX = 'oxk-live-v1-';
+const LIVE_SLOTS = 20; // столько одновременных встреч видит админ
+
+async function isAdminCode(code) {
+  if (typeof code !== 'string' || code.length > 64) return false;
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+  const hex = Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+  return hex === ADMIN_HASH;
+}
+
+/** Встреча занимает свободную ячейку и отвечает о себе только на верный код. */
+function openSlot(s, index, tried) {
+  if (session !== s || tried >= LIVE_SLOTS) return;
+  const slot = s.slot = new Peer(LIVE_PREFIX + index, PEER_OPTIONS);
+  const current = () => session === s && s.slot === slot;
+  let failures = 0;
+
+  slot.on('connection', (conn) => {
+    conn.on('data', async (msg) => {
+      if (!current() || failures >= 10 || msg?.type !== 'list') return;
+      if (!(await isAdminCode(msg.code))) {
+        failures += 1;
+        setTimeout(() => { failures -= 1; }, 60000);
+        return;
+      }
+      if (current()) conn.send({ code: s.code, names: [myName(), ...links().map((l) => l.name)] });
+    });
+  });
+  slot.on('disconnected', () => setTimeout(() => {
+    if (current() && !slot.destroyed && slot.disconnected) slot.reconnect();
+  }, 3000));
+  slot.on('error', (error) => {
+    if (!current() || error.type !== 'unavailable-id') return;
+    slot.destroy();
+    openSlot(s, (index + 1) % LIVE_SLOTS, tried + 1);
+  });
+}
+
+function askSlot(index) {
+  return new Promise((resolve) => {
+    const conn = userPeer.connect(LIVE_PREFIX + index, { reliable: true });
+    if (!conn) return resolve(null);
+    const finish = (value) => {
+      clearTimeout(timer);
+      conn.close();
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), 7000);
+    conn.on('open', () => conn.send({ type: 'list', code: adminCode }));
+    conn.on('data', finish);
+    conn.on('error', () => finish(null));
+  });
+}
+
+async function scanCalls() {
+  const list = $('callList');
+  const note = (text) => {
+    const line = document.createElement('p');
+    line.className = 'hint';
+    line.textContent = text;
+    list.replaceChildren(line);
+  };
+  if (!userPeer?.open) return note('Нет связи с сервером. Попробуйте через несколько секунд.');
+  $('scanBtn').disabled = true;
+  note('Ищем активные звонки…');
+  const found = await Promise.all(Array.from({ length: LIVE_SLOTS }, (_, i) => askSlot(i)));
+  $('scanBtn').disabled = false;
+  if (!adminCode) return list.replaceChildren();
+
+  const calls = new Map();
+  found.forEach((c) => {
+    const code = normalizeCode(String(c?.code ?? ''));
+    if (code && Array.isArray(c.names)) calls.set(code, c.names.slice(0, MAX_PEOPLE).map(cleanName));
+  });
+  if (!calls.size) return note('Сейчас активных звонков нет.');
+
+  list.replaceChildren();
+  calls.forEach((names, code) => {
+    const row = document.createElement('div');
+    row.className = 'row friend';
+    row.innerHTML = '<div class="grow"><strong></strong><div class="hint"></div></div><button class="primary">Войти</button>';
+    row.querySelector('strong').textContent = code;
+    row.querySelector('.hint').textContent = `${names.length}: ${names.join(', ')}`;
+    const button = row.querySelector('button');
+    button.disabled = session?.code === code;
+    button.addEventListener('click', () => {
+      if (!confirm('Подключиться? Участники увидят, что вошёл админ.')) return;
+      if (session) leave();
+      showPage('call');
+      ui.room.value = code;
+      setTimeout(() => start(false), 300);
+    });
+    list.append(row);
+  });
+}
+
+function markAdmin(link) {
+  if (link.admin) return;
+  link.admin = true;
+  systemMessage(`👑 Админ ${link.name} подключился к звонку`);
+  updateTile(link);
+  updateAdminNotice();
+}
+
+/** Заметная плашка, пока в звонке есть админ. */
+function updateAdminNotice() {
+  const names = links().filter((l) => l.admin).map((l) => l.name);
+  $('adminNotice').hidden = !names.length;
+  $('adminNotice').textContent = names.length ? `👑 В звонке админ: ${names.join(', ')}` : '';
+}
+
+async function setAdmin(code) {
+  const ok = await isAdminCode(code);
+  adminCode = ok ? code : '';
+  save('oxk-admin', adminCode);
+  $('adminForm').hidden = ok;
+  $('adminPanel').hidden = !ok;
+  $('adminHint').textContent = ok ? 'Режим админа включён.' : '';
+  if (!ok) $('callList').replaceChildren();
+  updateControls();
+  return ok;
+}
+
+$('adminForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (session) {
+    $('adminHint').textContent = 'Сначала выйдите из звонка.';
+    return;
+  }
+  if (await setAdmin($('adminInput').value.trim())) scanCalls();
+  else $('adminHint').textContent = 'Неверный код.';
+  $('adminInput').value = '';
+});
+$('scanBtn').addEventListener('click', scanCalls);
+$('adminExitBtn').addEventListener('click', () => {
+  if (session) leave(); // чтобы не остаться в звонке со значком админа
+  setAdmin('');
+});
+
 /* ================= События ================= */
 
 ui.create.addEventListener('click', () => start(true));
@@ -1366,6 +1541,7 @@ window.addEventListener('pageshow', () => {
 setTheme(document.documentElement.dataset.theme);
 const savedLogin = load('oxk-login', '');
 if (LOGIN_RE.test(savedLogin)) enterApp(savedLogin); // вход один раз: дальше сразу в приложение
+if (load('oxk-admin', '')) setAdmin(load('oxk-admin', ''));
 const invited = new URLSearchParams(location.search).get('room');
 if (invited) {
   ui.room.value = invited.trim().toUpperCase().slice(0, 32);
