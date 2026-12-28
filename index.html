@@ -21,7 +21,7 @@
   // У каждой темы свои значки и манифест (у свинок — файлы без приставки).
   function applyIcons() {
     const theme = document.documentElement.dataset.theme;
-    const pig = theme !== 'light' && theme !== 'dark';
+    const pig = !['light', 'dark', 'owner'].includes(theme);
     const file = (name) => (pig ? name : `${theme}-${name}`);
     document.getElementById('manifestLink').href = file('manifest.webmanifest');
     document.getElementById('favicon').href = file('icon-192.png');
@@ -46,6 +46,40 @@
     --accent: #cc2d76; --wall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Ctext x='12' y='40' font-size='26' opacity='.2'%3E%F0%9F%90%B7%3C/text%3E%3Ctext x='58' y='86' font-size='20' opacity='.2'%3E%F0%9F%90%BD%3C/text%3E%3C/svg%3E");
   }
   :root:not([data-theme="pig"]) .pig-only { display: none; }
+  :root[data-theme="owner"] {
+    color-scheme: dark;
+    --bg: #1a0307; --panel: #2b0710; --soft: #470d19; --line: #7a1a2b; --text: #fff0f1; --muted: #e3a0a8;
+    --accent: #e3182f; --wall: radial-gradient(circle at 50% 0, rgba(255, 40, 60, .28), transparent 70%);
+    --bad: #ff5266;
+  }
+  @property --bg { syntax: "<color>"; inherits: true; initial-value: #000; }
+  @property --panel { syntax: "<color>"; inherits: true; initial-value: #000; }
+  @property --soft { syntax: "<color>"; inherits: true; initial-value: #000; }
+  @property --line { syntax: "<color>"; inherits: true; initial-value: #000; }
+  @property --text { syntax: "<color>"; inherits: true; initial-value: #fff; }
+  @property --muted { syntax: "<color>"; inherits: true; initial-value: #888; }
+  @property --accent { syntax: "<color>"; inherits: true; initial-value: #888; }
+  :root.fade { transition: --bg 2.2s, --panel 2.2s, --soft 2.2s, --line 2.2s, --text 2.2s, --muted 2.2s, --accent 2.2s; }
+
+  #crown { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow: hidden;
+           padding: 24px; text-align: center; color: #fff; animation: crownFade 5.2s ease forwards; }
+  #crown::before { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle, #ff2038 0, #8d0015 45%, #170004 100%);
+    animation: wave 1.3s cubic-bezier(.2, .8, .2, 1) both; }
+  #crown::after { content: ""; position: absolute; width: 200vmax; height: 200vmax; opacity: .18;
+    background: repeating-conic-gradient(#ffd76a 0 6deg, transparent 6deg 18deg);
+    border-radius: 50%; animation: spin 14s linear infinite; }
+  #crown div { position: relative; z-index: 2; }
+  #crown b { display: block; font-size: 110px; line-height: 1.2; animation: drop 1.4s .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+  #crown strong { display: block; font-size: 1.7rem; text-shadow: 0 0 24px #ffd76a; animation: rise .9s 1.2s both; }
+  #crown i { position: absolute; z-index: 1; top: -40px; font-style: normal; animation: fall linear forwards; }
+  @keyframes wave { from { clip-path: circle(0); } to { clip-path: circle(150%); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes drop { from { transform: translateY(-70vh) rotate(-200deg) scale(3); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes rise { from { transform: translateY(40px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
+  @keyframes crownFade { 82% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) { #crown * , #crown::before, #crown::after { animation: none !important; } }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
@@ -159,7 +193,7 @@
   .dot.online { color: var(--ok); }
   .friend button { min-height: 44px; padding: 8px 14px; }
 
-  .themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; }
   .themes button { flex-direction: column; padding: 12px 4px; border: 2px solid transparent; font-size: .9rem; }
   .themes button[aria-pressed="true"] { border-color: var(--accent); }
   .themes span { font-size: 26px; }
@@ -241,6 +275,7 @@
     <section class="row controls" id="controls" hidden>
       <button id="micBtn" aria-label="Микрофон"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
       <button id="camBtn" aria-label="Камера"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4"/></svg></button>
+      <button id="muteAllBtn" aria-label="Выключить микрофоны всем" title="Выключить микрофоны всем" hidden>🔇</button>
       <button id="copyBtn" aria-label="Скопировать ссылку-приглашение" title="Скопировать ссылку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></button>
       <button id="pipBtn" aria-label="Окно поверх других" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="12" y="12" width="7" height="5"/></svg></button>
       <button id="resetBtn" class="danger" aria-label="Выйти из звонка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c5-6 13-6 18 0l-2 3-4-1v-3a10 10 0 0 0-6 0v3l-4 1z"/></svg></button>
@@ -277,6 +312,7 @@
         <button data-set-theme="light"><span>☀️</span>Светлая</button>
         <button data-set-theme="dark"><span>🌙</span>Тёмная</button>
         <button data-set-theme="pig"><span>🐷</span>Свинки</button>
+        <button data-set-theme="owner" id="ownerThemeBtn" hidden><span>👑</span>Красная</button>
       </div>
       <p class="hint">Значок на главном экране телефона сам не меняется: выберите тему и добавьте приложение заново.
         На iPhone удаление значка стирает логин и друзей.</p>
@@ -300,11 +336,21 @@
       </form>
       <p class="hint" id="adminHint"></p>
       <div class="page" id="adminPanel" hidden>
+        <div class="page" id="ownerPanel" hidden>
+          <button id="staffBtn" class="primary">Кто сейчас админ</button>
+          <div class="page" id="staffList"></div>
+          <form class="row" id="grantForm">
+            <input type="text" id="grantInput" maxlength="20" autocomplete="off" autocapitalize="none"
+                   spellcheck="false" placeholder="Логин нового админа" aria-label="Логин нового админа">
+            <button class="primary">Назначить</button>
+          </form>
+          <p class="hint" id="grantHint"></p>
+        </div>
         <button id="usersBtn" class="primary">Пользователи приложения</button>
         <div class="page" id="userList"></div>
         <button id="scanBtn" class="primary">Обновить список звонков</button>
         <div class="page" id="callList"></div>
-        <button id="adminExitBtn">Выйти из режима админа</button>
+        <button id="adminExitBtn">Выйти из режима</button>
       </div>
     </section>
   </div>
@@ -380,12 +426,16 @@ function setStatus(text, type = 'idle') {
 const track = (kind) => session?.stream?.getTracks().find((t) => t.kind === kind);
 const links = () => [...(session?.links.values() ?? [])];
 const myName = () => login || 'гость';
-let adminCode = ''; // непустой — это устройство в режиме админа
+let adminCode = '';   // введён код админа
+let adminCert = null; // назначение админом, подписанное владельцем
+let ownerKey = null;  // закрытый ключ владельца: открывается только кодом
+let ownerProof = null;
+const staff = () => Boolean(adminCode || adminCert || ownerKey);
 const pigTheme = () => document.documentElement.dataset.theme === 'pig';
 const mark = () => (pigTheme() ? '🐷 ' : '');
 const cleanName = (value) => String(value ?? '').trim().slice(0, 24) || 'Свинка';
-const pigName = (link) => (link.admin ? '👑 ' : mark()) + link.name;
-const myMeta = () => ({ name: myName(), admin: Boolean(adminCode) });
+const pigName = (link) => (link.owner ? '💎 ' : link.admin ? '👑 ' : mark()) + link.name;
+const myMeta = () => ({ name: myName(), admin: staff() });
 
 function updateControls() {
   const busy = Boolean(session);
@@ -397,7 +447,8 @@ function updateControls() {
   ['videos', 'controls', 'chat'].forEach((id) => { $(id).hidden = !busy; });
   ui.create.disabled = ui.join.disabled = busy;
   ui.chatInput.disabled = ui.send.disabled = !canChat;
-  $('localCaption').textContent = `${adminCode ? '👑 ' : mark()}${myName()} (вы)`;
+  $('localCaption').textContent = `${ownerKey ? '💎 ' : staff() ? '👑 ' : mark()}${myName()} (вы)`;
+  $('muteAllBtn').hidden = !staff();
   updateAdminNotice();
 
   ui.mic.disabled = !mic;
@@ -686,7 +737,8 @@ function toggleTrack(kind) {
 
 const stateMessage = () => ({
   type: 'state',
-  admin: Boolean(adminCode),
+  admin: staff(),
+  owner: ownerProof,
   door: Boolean(session?.door?.open),
   mic: Boolean(track('audio')?.enabled),
   cam: Boolean(track('video')?.enabled)
@@ -873,7 +925,7 @@ function scheduleDoor(s, delay = 1500) {
     if (session !== s || s.door || s.entering) return;
     if (links().some((l) => l.state?.door)) return;
     // Админ-гость не держит комнату, пока в ней есть обычные участники.
-    if (adminCode && links().some((l) => !l.admin)) return scheduleDoor(s, 5000);
+    if (staff() && links().some((l) => !l.admin)) return scheduleDoor(s, 5000);
     const ids = [s.peer.id, ...links().filter((l) => l.connected && !l.admin).map((l) => l.id)].sort();
     if (ids[0] === s.peer.id) openDoor(s);
     else scheduleDoor(s, 5000);
@@ -915,7 +967,7 @@ function addLink(s, conn, outgoing, name, attempts = 0) {
 
   const link = {
     id, conn, outgoing, attempts, call: null, connected: false, state: null, name: cleanName(name),
-    admin: false
+    admin: false, owner: false
   };
   s.links.set(id, link);
   s.admitted.delete(id);
@@ -944,7 +996,13 @@ function addLink(s, conn, outgoing, name, attempts = 0) {
       case 'state':
         link.state = msg;
         if (msg.admin) markAdmin(link);
+        else link.admin = false;
         updateTile(link);
+        updateAdminNotice();
+        checkOwner(s, link, msg.owner);
+        break;
+      case 'mute':
+        onMute(s, link, msg);
         break;
       case 'react':
         receiveReaction(s, link, msg.to, msg.emoji);
@@ -1304,7 +1362,8 @@ function onUserMessage(from, msg) {
   const known = friends.includes(from);
   if (known) { online.add(from); renderFriends(); }
 
-  if (msg?.type === 'hello' && !known && !dismissed.has(from) && !bannerAction) {
+  if (msg?.type === 'grant' || msg?.type === 'revoke') onRoleMessage(msg);
+  else if (msg?.type === 'hello' && !known && !dismissed.has(from) && !bannerAction) {
     showBanner(`${from} добавил вас в друзья`, () => addFriend(from), () => dismissed.add(from));
   } else if (msg?.type === 'invite' && !dismissed.has(from)) {
     const code = normalizeCode(String(msg.room ?? ''));
@@ -1405,7 +1464,7 @@ function setTheme(theme) {
   save('oxk-theme', theme);
   applyIcons();
   document.querySelector('meta[name="theme-color"]').content =
-    { light: '#f3f4f8', dark: '#0d0f14', pig: '#ffc2da' }[theme];
+    { light: '#f3f4f8', dark: '#0d0f14', pig: '#ffc2da', owner: '#1a0307' }[theme];
   document.querySelectorAll('[data-set-theme]').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.setTheme === theme));
   });
@@ -1424,6 +1483,7 @@ function enterApp(name) {
   updateControls();
   startUser();
   registerUser();
+  if (login) setTimeout(updateStaffSlot, 0);
 }
 
 $('loginForm').addEventListener('submit', (e) => {
@@ -1439,6 +1499,14 @@ $('logoutBtn').addEventListener('click', () => {
   if (session) leave();
   userPeer?.destroy();
   userPeer = null;
+  staffPeer?.destroy();
+  staffPeer = null;
+  // Роль привязана к логину: при смене логина выходим из неё.
+  adminCode = '';
+  adminCert = ownerKey = ownerProof = null;
+  ['oxk-admin', 'oxk-cert', 'oxk-owner'].forEach((key) => save(key, ''));
+  if (document.documentElement.dataset.theme === 'owner') setTheme('dark');
+  refreshStaff();
   online.clear();
   $('loginInput').value = login;
   $('splash').hidden = false;
@@ -1522,7 +1590,7 @@ async function showUsers() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const users = Object.values((await response.json()) || {}).filter((u) => typeof u?.login === 'string');
     list.replaceChildren();
-    if (!adminCode) return;
+    if (!staff()) return;
     line(`Всего пользователей: ${users.length}`, '');
     users.sort((a, b) => a.login.localeCompare(b.login)).forEach((u) => {
       const history = Array.isArray(u.history) ? u.history.map(cleanName) : [];
@@ -1560,7 +1628,7 @@ function openSlot(s, index, tried) {
   slot.on('connection', (conn) => {
     conn.on('data', async (msg) => {
       if (!current() || failures >= 10 || msg?.type !== 'list') return;
-      if (!(await isAdminCode(msg.code))) {
+      if (!(await isStaffRequest(msg))) {
         failures += 1;
         setTimeout(() => { failures -= 1; }, 60000);
         return;
@@ -1588,7 +1656,7 @@ function askSlot(index) {
       resolve(value);
     };
     const timer = setTimeout(() => finish(null), 7000);
-    conn.on('open', () => conn.send({ type: 'list', code: adminCode }));
+    conn.on('open', () => conn.send({ type: 'list', ...credential() }));
     conn.on('data', finish);
     conn.on('error', () => finish(null));
   });
@@ -1607,7 +1675,7 @@ async function scanCalls() {
   note('Ищем активные звонки…');
   const found = await Promise.all(Array.from({ length: LIVE_SLOTS }, (_, i) => askSlot(i)));
   $('scanBtn').disabled = false;
-  if (!adminCode) return list.replaceChildren();
+  if (!staff()) return list.replaceChildren();
 
   const calls = new Map();
   found.forEach((c) => {
@@ -1646,41 +1714,311 @@ function markAdmin(link) {
 
 /** Заметная плашка, пока в звонке есть админ. */
 function updateAdminNotice() {
-  const names = links().filter((l) => l.admin).map((l) => l.name);
+  const names = links().filter((l) => l.admin || l.owner).map((l) => (l.owner ? `${l.name} (владелец)` : l.name));
   $('adminNotice').hidden = !names.length;
   $('adminNotice').textContent = names.length ? `👑 В звонке админ: ${names.join(', ')}` : '';
 }
 
+/** Включает или выключает элементы режима по текущей роли. */
+function refreshStaff() {
+  const on = staff();
+  $('adminForm').hidden = Boolean(ownerKey);
+  $('adminPanel').hidden = !on;
+  $('ownerPanel').hidden = !ownerKey;
+  $('ownerThemeBtn').hidden = !ownerKey;
+  $('adminHint').textContent = ownerKey ? '💎 Вы владелец.' : on ? '👑 Режим админа включён.' : '';
+  if (!on) ['callList', 'userList'].forEach((id) => $(id).replaceChildren());
+  if (!ownerKey) $('staffList').replaceChildren();
+  updateControls();
+  broadcast(stateMessage());
+  updateStaffSlot();
+}
+
 async function setAdmin(code) {
+  if (load('oxk-revoked', '')) return false;
   const ok = await isAdminCode(code);
   adminCode = ok ? code : '';
   save('oxk-admin', adminCode);
-  $('adminForm').hidden = ok;
-  $('adminPanel').hidden = !ok;
-  $('adminHint').textContent = ok ? 'Режим админа включён.' : '';
-  if (!ok) {
-    $('callList').replaceChildren();
-    $('userList').replaceChildren();
-  }
-  updateControls();
+  refreshStaff();
   return ok;
 }
 
 $('adminForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const code = $('adminInput').value.trim();
+  $('adminInput').value = '';
+  if (await becomeOwner(code)) return celebrate();
   if (session) {
     $('adminHint').textContent = 'Сначала выйдите из звонка.';
     return;
   }
-  if (await setAdmin($('adminInput').value.trim())) scanCalls();
+  if (load('oxk-revoked', '')) {
+    $('adminHint').textContent = 'Владелец снял вас с админов.';
+    return;
+  }
+  if (await setAdmin(code)) scanCalls();
   else $('adminHint').textContent = 'Неверный код.';
-  $('adminInput').value = '';
+});
+
+/* ================= Владелец ================= */
+
+// Здесь нет самого кода: есть открытый ключ и закрытый ключ, зашифрованный кодом владельца.
+// Короткий код всё же можно подобрать.
+const OWNER = {
+  pub: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXDUxPAc/SGktrY0qDUNDdqAanXIVeQsMyc4cdcJbM8D/gvHwetrNQSKcehL/teEcKhDnhng0aO9T3zvjJsk45A==',
+  salt: 'E86VzFV/T1+88qSWHgQ1pQ==',
+  iv: 'WZ6AIqunreYxjDlf',
+  data: 'TkEeOCGaqmi7JtMIoYUq2FIRu5K3wBmY3xrtzHnLBLTg+X4u7IaHuHM4rIu1GB0rYO6by0/nYl5G3sf0qw5GmlG8wUSVavYrwqT1hwdSRWX6aqLCHV5HCVvl3TSkE2L1Ue3KiL8myOU4pejuXZRjwwFIrEB5lOY3PNNxr7ewjqEmyb7YWVz/Dd1SBcvL4rIC9farZbxDyzLxlg=='
+};
+const STAFF_PREFIX = 'oxk-staff-v1-';
+const STAFF_SLOTS = 10;
+const ECDSA = { name: 'ECDSA', namedCurve: 'P-256' };
+const SIGN = { name: 'ECDSA', hash: 'SHA-256' };
+const FRESH_MS = 10 * 60 * 1000;
+
+const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+const toBase64 = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)));
+const payload = (action, name, time) => new TextEncoder().encode(`${action}|${name}|${time}`);
+
+async function becomeOwner(code) {
+  if (!code || code.length > 64) return false;
+  try {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+    const aes = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: fromBase64(OWNER.salt), iterations: 200000, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(OWNER.iv) }, aes, fromBase64(OWNER.data));
+    ownerKey = await crypto.subtle.importKey('pkcs8', raw, ECDSA, false, ['sign']);
+  } catch {
+    return false; // неверный код не расшифровывает ключ
+  }
+  ownerProof = await sign('owner', login);
+  save('oxk-owner', code);
+  save('oxk-revoked', '');
+  refreshStaff();
+  return true;
+}
+
+async function sign(action, name) {
+  const time = Date.now();
+  const signature = await crypto.subtle.sign(SIGN, ownerKey, payload(action, name, time));
+  return { name, time, sig: toBase64(signature) };
+}
+
+/** Проверяет, что действие подписал владелец. */
+async function verify(action, name, proof, maxAge = Infinity) {
+  try {
+    if (proof?.name !== name || Math.abs(Date.now() - proof.time) > maxAge) return false;
+    const key = await crypto.subtle.importKey('spki', fromBase64(OWNER.pub), ECDSA, false, ['verify']);
+    return await crypto.subtle.verify(SIGN, key, fromBase64(proof.sig), payload(action, name, proof.time));
+  } catch {
+    return false;
+  }
+}
+
+/** Чем это устройство подтверждает своё право видеть список звонков. */
+const credential = () => ({ code: adminCode, cert: adminCert, owner: ownerProof });
+
+async function isStaffRequest(msg) {
+  return (await isAdminCode(msg.code))
+    || (await verify('grant', msg.cert?.name, msg.cert))
+    || (await verify('owner', msg.owner?.name, msg.owner));
+}
+
+async function checkOwner(s, link, proof) {
+  if (link.owner || !proof || !(await verify('owner', link.name, proof))) return;
+  if (session !== s || s.links.get(link.id) !== link) return;
+  link.owner = true;
+  systemMessage(`💎 Владелец ${link.name} в звонке`);
+  updateTile(link);
+  updateAdminNotice();
+}
+
+/* ----- выключение микрофонов ----- */
+
+async function muteAll() {
+  if (!staff()) return;
+  for (const link of links()) {
+    if (!link.conn.open) continue;
+    const proof = ownerKey ? await sign('mute', login) : null;
+    if (link.conn.open) link.conn.send({ type: 'mute', proof });
+  }
+  systemMessage(ownerKey ? 'Вы выключили микрофоны всем' : 'Вы выключили микрофоны участникам (кроме админов)');
+}
+
+/** Решает получатель: админ глушит только обычных участников, владелец — всех. */
+async function onMute(s, link, msg) {
+  const byOwner = await verify('mute', link.name, msg.proof, FRESH_MS);
+  if (session !== s || !(byOwner || (link.admin && !staff()))) return;
+  const mic = track('audio');
+  if (!mic?.enabled) return;
+  mic.enabled = false;
+  updateControls();
+  broadcast(stateMessage());
+  systemMessage(`🔇 ${link.name} выключил ваш микрофон. Вы можете включить его снова.`);
+}
+
+/* ----- список админов, назначение и снятие ----- */
+
+let staffPeer = null;
+
+/** Пока устройство админ, оно занимает ячейку, по которой его находит владелец. */
+function updateStaffSlot(index = Math.floor(Math.random() * STAFF_SLOTS), tried = 0) {
+  const wanted = staff() && login && typeof Peer !== 'undefined';
+  if (!wanted || (staffPeer && !staffPeer.destroyed)) {
+    if (!wanted) { staffPeer?.destroy(); staffPeer = null; }
+    return;
+  }
+  if (tried >= STAFF_SLOTS) return;
+  const peer = staffPeer = new Peer(STAFF_PREFIX + index, PEER_OPTIONS);
+  peer.on('connection', (conn) => conn.on('data', async (msg) => {
+    if (peer !== staffPeer) return;
+    if (msg?.type === 'who' && (await verify('who', 'staff', msg.proof, FRESH_MS))) {
+      conn.send({ login, owner: Boolean(ownerKey) });
+    }
+  }));
+  peer.on('disconnected', () => setTimeout(() => {
+    if (peer === staffPeer && !peer.destroyed && peer.disconnected) peer.reconnect();
+  }, 3000));
+  peer.on('error', (error) => {
+    if (peer !== staffPeer || error.type !== 'unavailable-id') return;
+    peer.destroy();
+    updateStaffSlot((index + 1) % STAFF_SLOTS, tried + 1);
+  });
+}
+
+function askStaff(index, proof) {
+  return new Promise((resolve) => {
+    const conn = userPeer.connect(STAFF_PREFIX + index, { reliable: true });
+    if (!conn) return resolve(null);
+    const finish = (value) => {
+      clearTimeout(timer);
+      conn.close();
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), 7000);
+    conn.on('open', () => conn.send({ type: 'who', proof }));
+    conn.on('data', finish);
+    conn.on('error', () => finish(null));
+  });
+}
+
+async function showStaff() {
+  const list = $('staffList');
+  const note = (text) => {
+    const line = document.createElement('p');
+    line.className = 'hint';
+    line.textContent = text;
+    list.replaceChildren(line);
+  };
+  if (!ownerKey) return;
+  if (!userPeer?.open) return note('Нет связи с сервером. Попробуйте позже.');
+  note('Ищем админов…');
+  const proof = await sign('who', 'staff');
+  const found = await Promise.all(Array.from({ length: STAFF_SLOTS }, (_, i) => askStaff(i, proof)));
+  if (!ownerKey) return;
+  const names = [...new Set(found.filter((f) => f && !f.owner && LOGIN_RE.test(f.login) && f.login !== login)
+    .map((f) => f.login))];
+  if (!names.length) return note('Сейчас в сети нет админов.');
+  list.replaceChildren();
+  names.forEach((name) => {
+    const row = document.createElement('div');
+    row.className = 'row friend';
+    row.innerHTML = '<div class="grow">👑 <strong></strong></div><button class="danger">Снять</button>';
+    row.querySelector('strong').textContent = name;
+    row.querySelector('button').addEventListener('click', () => changeRole('revoke', name));
+    list.append(row);
+  });
+}
+
+async function changeRole(action, name) {
+  if (!ownerKey) return;
+  const proof = await sign(action, name);
+  sendToUser(name, { type: action, proof }, (ok) => {
+    const done = action === 'grant' ? 'назначен админом' : 'снят с админов';
+    $('grantHint').textContent = ok ? `${name}: запрос отправлен — ${done}.` : `${name} не в сети.`;
+    if (ok && action === 'revoke') setTimeout(showStaff, 2000);
+  });
+}
+
+/** Назначение или снятие, пришедшее от владельца. */
+async function onRoleMessage(msg) {
+  if (!(await verify(msg.type, login, msg.proof, FRESH_MS)) || ownerKey) return;
+  const granted = msg.type === 'grant';
+  adminCert = granted ? msg.proof : null;
+  if (!granted) adminCode = '';
+  save('oxk-cert', granted ? JSON.stringify(adminCert) : '');
+  save('oxk-revoked', granted ? '' : '1');
+  if (!granted) save('oxk-admin', '');
+  refreshStaff();
+  const text = granted ? '👑 Владелец назначил вас админом' : 'Владелец снял вас с админов';
+  systemMessage(text);
+  showBanner(text, () => {});
+}
+
+/** Восстанавливает роль после перезапуска. */
+async function restoreRole() {
+  if (load('oxk-owner', '') && (await becomeOwner(load('oxk-owner', '')))) return;
+  try {
+    const cert = JSON.parse(load('oxk-cert', '') || 'null');
+    if (cert && (await verify('grant', login, cert))) adminCert = cert;
+  } catch { adminCert = null; }
+  if (load('oxk-admin', '')) await setAdmin(load('oxk-admin', ''));
+  else refreshStaff();
+}
+
+/* ----- праздничная анимация ----- */
+
+function celebrate() {
+  const root = document.documentElement;
+  const overlay = document.createElement('div');
+  overlay.id = 'crown';
+  overlay.setAttribute('role', 'alert');
+  overlay.innerHTML = '<div><b>👑</b><strong>Поздравляю, вы владелец!</strong></div>';
+  for (let i = 0; i < 70; i += 1) {
+    const piece = document.createElement('i');
+    piece.textContent = ['✨', '👑', '💎', '🔴', '⭐'][i % 5];
+    piece.style.left = `${Math.random() * 100}%`;
+    piece.style.fontSize = `${12 + Math.random() * 22}px`;
+    piece.style.animationDuration = `${2 + Math.random() * 2}s`;
+    piece.style.animationDelay = `${Math.random() * 2}s`;
+    overlay.append(piece);
+  }
+  document.body.append(overlay);
+  unlockAudio();
+  play('join');
+  setTimeout(() => play('join'), 700);
+  setTimeout(() => {
+    root.classList.add('fade');
+    setTheme('owner');
+  }, 2600);
+  setTimeout(() => {
+    overlay.remove();
+    root.classList.remove('fade');
+  }, 5300);
+}
+
+$('muteAllBtn').addEventListener('click', muteAll);
+$('staffBtn').addEventListener('click', showStaff);
+$('grantForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('grantInput').value.trim().toLowerCase();
+  if (!LOGIN_RE.test(name) || name === login) {
+    $('grantHint').textContent = 'Введите логин другого человека.';
+    return;
+  }
+  $('grantInput').value = '';
+  changeRole('grant', name);
 });
 $('scanBtn').addEventListener('click', scanCalls);
 $('usersBtn').addEventListener('click', showUsers);
 $('adminExitBtn').addEventListener('click', () => {
   if (session) leave(); // чтобы не остаться в звонке со значком админа
-  setAdmin('');
+  adminCode = '';
+  adminCert = ownerKey = ownerProof = null;
+  ['oxk-admin', 'oxk-cert', 'oxk-owner'].forEach((key) => save(key, ''));
+  if (document.documentElement.dataset.theme === 'owner') setTheme('dark');
+  refreshStaff();
 });
 
 /* ================= События ================= */
@@ -1728,7 +2066,7 @@ window.addEventListener('pageshow', () => {
 setTheme(document.documentElement.dataset.theme);
 const savedLogin = load('oxk-login', '');
 if (LOGIN_RE.test(savedLogin)) enterApp(savedLogin); // вход один раз: дальше сразу в приложение
-if (load('oxk-admin', '')) setAdmin(load('oxk-admin', ''));
+if (login) restoreRole();
 const invited = new URLSearchParams(location.search).get('room');
 if (invited) {
   ui.room.value = invited.trim().toUpperCase().slice(0, 32);
