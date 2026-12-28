@@ -10,13 +10,25 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="OXK">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest" id="manifestLink">
+<link rel="icon" type="image/png" href="icon-192.png" id="favicon">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" id="touchIcon">
 <script>
   // Тема применяется до отрисовки, чтобы не мигала.
   try { document.documentElement.dataset.theme = localStorage.getItem('oxk-theme') || 'pig'; }
   catch { document.documentElement.dataset.theme = 'pig'; }
+
+  // У каждой темы свои значки и манифест (у свинок — файлы без приставки).
+  function applyIcons() {
+    const theme = document.documentElement.dataset.theme;
+    const pig = theme !== 'light' && theme !== 'dark';
+    const file = (name) => (pig ? name : `${theme}-${name}`);
+    document.getElementById('manifestLink').href = file('manifest.webmanifest');
+    document.getElementById('favicon').href = file('icon-192.png');
+    document.getElementById('touchIcon').href = file('apple-touch-icon.png');
+    document.querySelectorAll('img[data-icon]').forEach((img) => { img.src = file(img.dataset.icon); });
+  }
+  applyIcons();
 </script>
 <style>
   :root {
@@ -121,6 +133,9 @@
   }
   .react { position: absolute; right: 6px; bottom: 6px; z-index: 2; min-height: 44px; width: 44px; padding: 0;
            font-size: 22px; border-radius: 50%; background: rgba(255, 255, 255, .85); }
+  .picker { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-columns: repeat(3, 48px);
+            place-content: center; gap: 6px; background: rgba(0, 0, 0, .45); }
+  .picker button { width: 48px; min-height: 48px; padding: 0; border-radius: 50%; font-size: 24px; background: #fff; }
   .pig { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
          font-size: 84px; pointer-events: none; animation: pig 1.8s ease-out forwards; }
   @keyframes pig {
@@ -174,7 +189,7 @@
 </head>
 <body>
 <div id="splash" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
-  <img src="icon-512.png" alt="OXK">
+  <img src="icon-512.png" data-icon="icon-512.png" alt="OXK">
   <h1 id="splashTitle">Добро пожаловать в OXK</h1>
   <form id="loginForm">
     <input type="text" id="loginInput" maxlength="20" autocomplete="username" autocapitalize="none"
@@ -191,7 +206,7 @@
 
 <main inert>
   <header class="row head">
-    <img src="icon-192.png" alt="" width="40" height="40">
+    <img src="icon-192.png" data-icon="icon-192.png" alt="" width="40" height="40">
     <h1 class="grow">OXK <span class="pig-only">🐷</span></h1>
     <button id="installBtn" hidden>Установить</button>
   </header>
@@ -263,6 +278,11 @@
         <button data-set-theme="dark"><span>🌙</span>Тёмная</button>
         <button data-set-theme="pig"><span>🐷</span>Свинки</button>
       </div>
+      <p class="hint">Значок на главном экране телефона сам не меняется: выберите тему и добавьте приложение заново.
+        На iPhone удаление значка стирает логин и друзей.</p>
+    </section>
+    <section class="panel">
+      <label class="setting"><span class="grow">Звуки</span><input type="checkbox" class="switch" id="soundSwitch" checked></label>
     </section>
     <section class="panel">
       <h2>Профиль</h2>
@@ -280,6 +300,8 @@
       </form>
       <p class="hint" id="adminHint"></p>
       <div class="page" id="adminPanel" hidden>
+        <button id="usersBtn" class="primary">Пользователи приложения</button>
+        <div class="page" id="userList"></div>
         <button id="scanBtn" class="primary">Обновить список звонков</button>
         <div class="page" id="callList"></div>
         <button id="adminExitBtn">Выйти из режима админа</button>
@@ -419,15 +441,15 @@ function createTile(link) {
   const react = document.createElement('button');
   react.type = 'button';
   react.className = 'react';
-  react.textContent = '🐷';
-  react.setAttribute('aria-label', `Отправить свинку: ${link.name}`);
-  react.addEventListener('click', () => sendPig(link));
+  react.textContent = pigTheme() ? '🐷' : '🙂';
+  react.setAttribute('aria-label', `Отправить реакцию: ${link.name}`);
+  react.addEventListener('click', () => openPicker(link));
   figure.append(video, placeholder, caption, react);
   ui.videos.append(figure);
 
   video.addEventListener('loadedmetadata', updatePipButton);
   video.addEventListener('resize', updatePipButton);
-  Object.assign(link, { figure, video, placeholder, caption });
+  Object.assign(link, { figure, video, placeholder, caption, react });
   updateTile(link);
 }
 
@@ -436,6 +458,7 @@ function updateTile(link) {
   const hasVideo = Boolean(stream?.getVideoTracks().length) && link.state?.cam !== false;
   link.placeholder.hidden = hasVideo;
   if (stream) link.placeholder.textContent = 'Без видео';
+  link.react.textContent = pigTheme() ? '🐷' : '🙂';
   link.caption.textContent = pigName(link) + (link.state?.mic === false ? ' (микрофон выкл)' : '');
   ui.videos.classList.toggle('many', ui.videos.children.length > 2);
 }
@@ -451,35 +474,112 @@ function playRemote() {
   });
 }
 
-/* ================= Реакция-свинка ================= */
+/* ================= Реакции ================= */
 
-function showPig(figure) {
+const REACTIONS = ['🐷', '👍', '❤️', '😂', '🔥', '👏'];
+
+function showReaction(figure, emoji) {
   if (!figure) return;
   figure.querySelector('.pig')?.remove();
-  const pig = document.createElement('div');
-  pig.className = 'pig';
-  pig.textContent = '🐷';
-  figure.append(pig);
-  setTimeout(() => pig.remove(), 1800);
+  const node = document.createElement('div');
+  node.className = 'pig';
+  node.textContent = emoji;
+  figure.append(node);
+  setTimeout(() => node.remove(), 1800);
+  play(emoji === '🐷' ? 'oink' : 'pop');
 }
 
-/** Свинку на окне участника видят все в комнате. */
-function sendPig(link) {
-  if (!link.conn.open || Date.now() - (link.lastPig || 0) < 1000) return;
-  link.lastPig = Date.now();
-  broadcast({ type: 'react', to: link.id });
-  showPig(link.figure);
-  systemMessage(`🐷 ${myName()} → ${link.name}`);
+function openPicker(link) {
+  const open = link.figure.querySelector('.picker');
+  if (open) return open.remove();
+  const picker = document.createElement('div');
+  picker.className = 'picker';
+  REACTIONS.forEach((emoji) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = emoji;
+    button.addEventListener('click', () => {
+      picker.remove();
+      sendReaction(link, emoji);
+    });
+    picker.append(button);
+  });
+  picker.addEventListener('click', (e) => { if (e.target === picker) picker.remove(); });
+  link.figure.append(picker);
 }
 
-function receivePig(s, from, to) {
-  if (Date.now() - (from.gotPig || 0) < 800) return; // защита от спама
+/** Реакцию на окне участника видят все в комнате. */
+function sendReaction(link, emoji) {
+  if (!link.conn.open || Date.now() - (link.lastReaction || 0) < 1000) return;
+  link.lastReaction = Date.now();
+  broadcast({ type: 'react', to: link.id, emoji });
+  showReaction(link.figure, emoji);
+  systemMessage(`${emoji} ${myName()} → ${link.name}`);
+}
+
+function receiveReaction(s, from, to, emoji) {
+  if (!REACTIONS.includes(emoji) || Date.now() - (from.gotReaction || 0) < 800) return; // защита от спама
   const mine = to === s.peer.id;
   const target = s.links.get(to);
   if (!mine && !target) return;
-  from.gotPig = Date.now();
-  showPig(mine ? ui.localVideo.parentElement : target.figure);
-  systemMessage(`🐷 ${from.name} → ${mine ? 'вам' : target.name}`);
+  from.gotReaction = Date.now();
+  showReaction(mine ? ui.localVideo.parentElement : target.figure, emoji);
+  systemMessage(`${emoji} ${from.name} → ${mine ? 'вам' : target.name}`);
+}
+
+/* ================= Звуки ================= */
+
+let audioContext = null;
+
+// Браузеры разрешают звук только после касания.
+function unlockAudio() {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) return;
+  audioContext ||= new Context();
+  if (audioContext.state !== 'running') audioContext.resume().catch(() => {});
+}
+
+/** Звуки синтезируются на месте, без файлов. */
+function play(name) {
+  const ctx = audioContext;
+  if (!$('soundSwitch').checked || ctx?.state !== 'running') return;
+
+  const tone = (type, points, start, length, volume, filter) => {
+    const t = ctx.currentTime + start;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    points.forEach((f, i) => {
+      if (i) osc.frequency.linearRampToValueAtTime(f, t + (length * i) / (points.length - 1));
+      else osc.frequency.setValueAtTime(f, t);
+    });
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.exponentialRampToValueAtTime(volume, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+    let node = osc;
+    if (filter) {
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = filter;
+      band.Q.value = 2;
+      node = osc.connect(band);
+    }
+    node.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + length);
+  };
+
+  if (name === 'join') {
+    tone('sine', [523, 523], 0, 0.14, 0.2);
+    tone('sine', [784, 784], 0.13, 0.2, 0.2);
+  } else if (name === 'leave') {
+    tone('sine', [659, 659], 0, 0.14, 0.2);
+    tone('sine', [392, 392], 0.13, 0.22, 0.2);
+  } else if (name === 'oink') {
+    [0, 0.2].forEach((start) => tone('sawtooth', [180, 320, 130, 210, 110], start, 0.17, 0.6, 750));
+  } else {
+    tone('sine', [400, 900], 0, 0.1, 0.2);
+  }
 }
 
 /* ================= Чат ================= */
@@ -847,7 +947,7 @@ function addLink(s, conn, outgoing, name, attempts = 0) {
         updateTile(link);
         break;
       case 'react':
-        receivePig(s, link, msg.to);
+        receiveReaction(s, link, msg.to, msg.emoji);
         break;
       case 'bye':
         dropPeer(s, link, 'выходит из звонка', false);
@@ -889,7 +989,10 @@ function setupCall(s, link, call) {
     if (pc.connectionState === 'connected') {
       clearTimeout(link.connectTimer);
       clearTimeout(link.recoveryTimer);
-      if (!link.connected) systemMessage(`${link.name}: на связи`);
+      if (!link.connected) {
+        systemMessage(`${link.name}: на связи`);
+        play('join');
+      }
       link.connected = true;
       link.attempts = 0;
       links().forEach((l) => limitBitrate(l.call?.peerConnection));
@@ -940,6 +1043,7 @@ function removeLink(s, link) {
 function dropPeer(s, link, reason, retry = true) {
   if (session !== s || s.links.get(link.id) !== link) return;
   const { id, name, outgoing, attempts } = link;
+  if (link.connected) play('leave');
   removeLink(s, link);
   if (!retry || !attempts) systemMessage(`${mark()}${name}: ${reason}`);
   if (retry && outgoing) retryLater(s, id, name, attempts);
@@ -1299,6 +1403,7 @@ function showPage(page) {
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   save('oxk-theme', theme);
+  applyIcons();
   document.querySelector('meta[name="theme-color"]').content =
     { light: '#f3f4f8', dark: '#0d0f14', pig: '#ffc2da' }[theme];
   document.querySelectorAll('[data-set-theme]').forEach((b) => {
@@ -1318,6 +1423,7 @@ function enterApp(name) {
   document.querySelector('main').inert = false;
   updateControls();
   startUser();
+  registerUser();
 }
 
 $('loginForm').addEventListener('submit', (e) => {
@@ -1360,6 +1466,74 @@ $('bannerNo').addEventListener('click', () => answerBanner('no'));
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => showPage(b.dataset.page)));
 document.querySelectorAll('[data-set-theme]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.setTheme)));
 setInterval(pingFriends, 30000);
+
+/* ================= Учёт пользователей ================= */
+
+// Чтобы считать всех, кто когда-либо регистрировался, нужна общая база.
+// Вставьте сюда адрес своей Firebase Realtime Database, например:
+// 'https://ваш-проект-default-rtdb.europe-west1.firebasedatabase.app'
+const REGISTRY_URL = '';
+
+const registry = (path) => `${REGISTRY_URL.replace(/\/+$/, '')}/${path}.json`;
+
+/** ID установки не меняется при смене логина, поэтому это тот же пользователь. */
+function deviceId() {
+  let id = load('oxk-device', '');
+  if (!id) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    save('oxk-device', id);
+  }
+  return id;
+}
+
+async function registerUser() {
+  if (!REGISTRY_URL || !login) return;
+  const name = login;
+  try {
+    const url = registry(`users/${deviceId()}`);
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const old = await response.json();
+    if (old?.login === name) return;
+    const history = Array.isArray(old?.history) ? old.history : [];
+    if (old?.login) history.push(old.login);
+    const saved = await fetch(url, {
+      method: 'PUT',
+      body: JSON.stringify({ login: name, history: history.slice(-10), created: old?.created || Date.now() })
+    });
+    if (!saved.ok) throw new Error(`HTTP ${saved.status}`);
+  } catch (error) {
+    console.warn('Регистрация не записана:', error); // повторим при следующем запуске
+  }
+}
+
+async function showUsers() {
+  const list = $('userList');
+  const line = (text, className = 'hint') => {
+    const node = document.createElement('p');
+    node.className = className;
+    node.textContent = text;
+    list.append(node);
+  };
+  list.replaceChildren();
+  if (!REGISTRY_URL) return line('Счётчик не подключён: впишите адрес базы в REGISTRY_URL в файле index.html.');
+  try {
+    const response = await fetch(registry('users'), { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const users = Object.values((await response.json()) || {}).filter((u) => typeof u?.login === 'string');
+    list.replaceChildren();
+    if (!adminCode) return;
+    line(`Всего пользователей: ${users.length}`, '');
+    users.sort((a, b) => a.login.localeCompare(b.login)).forEach((u) => {
+      const history = Array.isArray(u.history) ? u.history.map(cleanName) : [];
+      line(history.length
+        ? `${cleanName(u.login)} — менял логин: ${[...history, cleanName(u.login)].join(' → ')}`
+        : cleanName(u.login));
+    });
+  } catch (error) {
+    line(`Не удалось получить список: ${error.message}`);
+  }
+}
 
 /* ================= Админ ================= */
 
@@ -1484,7 +1658,10 @@ async function setAdmin(code) {
   $('adminForm').hidden = ok;
   $('adminPanel').hidden = !ok;
   $('adminHint').textContent = ok ? 'Режим админа включён.' : '';
-  if (!ok) $('callList').replaceChildren();
+  if (!ok) {
+    $('callList').replaceChildren();
+    $('userList').replaceChildren();
+  }
   updateControls();
   return ok;
 }
@@ -1500,12 +1677,22 @@ $('adminForm').addEventListener('submit', async (e) => {
   $('adminInput').value = '';
 });
 $('scanBtn').addEventListener('click', scanCalls);
+$('usersBtn').addEventListener('click', showUsers);
 $('adminExitBtn').addEventListener('click', () => {
   if (session) leave(); // чтобы не остаться в звонке со значком админа
   setAdmin('');
 });
 
 /* ================= События ================= */
+
+document.addEventListener('pointerdown', unlockAudio, { capture: true });
+document.addEventListener('keydown', unlockAudio, { capture: true });
+$('soundSwitch').checked = load('oxk-sound', 'on') === 'on';
+$('soundSwitch').addEventListener('change', () => {
+  save('oxk-sound', $('soundSwitch').checked ? 'on' : 'off');
+  unlockAudio();
+  play('oink');
+});
 
 ui.create.addEventListener('click', () => start(true));
 ui.join.addEventListener('click', () => start(false));
